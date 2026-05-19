@@ -19,6 +19,7 @@ Runtime Options:
 
 Commands:
   workflow          [Cloud-only] Manage workflows.
+  glossary          [Cloud-only] Manage glossaries.
 
 Utilities:
   help              display help for command
