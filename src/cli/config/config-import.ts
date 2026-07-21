@@ -3,6 +3,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
+  compareDeploymentAndSyncWithMasterDirectory,
+  compareDeploymentAndSyncWithMasterFile,
   importEntityfromFile,
   importEverythingFromFile,
   importEverythingFromFiles,
@@ -15,11 +17,11 @@ export default function setup() {
   const program = new FrodoCommand('frodo config import');
 
   program
-    .description('Import full cloud configuration.')
+    .description('Import full Deployment configuration.')
     .addOption(
       new Option(
         '-f, --file <file>',
-        'Name of the file to import. Cannot be used with -A. If included without -a, it will import the single entity within the file.'
+        'Name of the file to import. Cannot be used with -A. If included without -a, it will import the single entity within the file. With -a and --dry-run or --compare-and-delete flags, this file will act as the master config file.'
       ).conflicts(['allSeparate'])
     )
     .addOption(
@@ -98,6 +100,25 @@ export default function setup() {
       new Option(
         '--dynamic',
         'Import only dynamic configuration: everything that is not static, which is what an environment promotion does not carry (OAuth2 clients, agents, CIMD profiles, policies, SAML providers, ESVs and the like). With --static it imports both, which is also what happens without either.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--compare-and-delete',
+        'Import master config directory to the deployement. It will override the master config and delete the added config in the deployment. Assign master config with -f or -D flag. It is highly recommended to simulate this feature first, by using --dry-run flag to see the differences between the master config and the current config from the tenant.\n' 
+         +'Ignored with --dry-run'
+      )
+    )
+    .addOption(
+      new Option(
+        '--dry-run',
+        'Compares changes between the config in the master file/directory (specified with -f or -D) and the current config from the deployment'
+      )
+    )
+    .addOption(
+      new Option(
+        '--show-detail',
+        'Show or save detailed result for differences detected after comparison. Use --show-detail --verbose to print the detail result on terminal. Ignored without --dry-run or --compare-and-delete.'
       )
     )
     .addHelpText(
@@ -187,9 +208,47 @@ export default function setup() {
           process.exitCode = 1;
           program.help();
         }
+        // require --all or --all-separate for comparison
+        else if (
+          (options.compareAndDelete || options.dryRun) &&
+          !(options.all || options.allSeparate)
+        ) {
+          printMessage(
+            '--compare-and-delete and --dry-run require -a or -A',
+            'error'
+          );
+          process.exitCode = 1;
+          program.help();
+        }
         // a failed login has printed its reason: that is the whole answer
         else if (!(await getTokens())) {
           process.exitCode = 1;
+        }
+        // compare-and-delete or dry-run from a single file
+        else if (
+          options.all &&
+          (options.compareAndDelete || options.dryRun)
+        ) {
+          verboseMessage('Comparing deployment with master config file...');
+          const outcome = await compareDeploymentAndSyncWithMasterFile(
+            options.file,
+            options.dryRun,
+            options.showDetail,
+            {
+              useStringArrays: false,
+              noDecode: undefined,
+              coords: false,
+              includeDefault: undefined,
+              includeActiveValues: false,
+              target: undefined,
+              includeReadOnly: undefined,
+              onlyRealm: undefined,
+              onlyGlobal: undefined,
+              onlyCustom: false,
+            },
+            importOptions
+          );
+          if (!outcome) process.exitCode = 1;
         }
         // --all -a
         else if (options.all) {
@@ -199,6 +258,34 @@ export default function setup() {
             importOptions,
             options.allowFailures
           );
+          if (!outcome) process.exitCode = 1;
+        }
+        // compare-and-delete or dry-run from separate files
+        else if (
+          options.allSeparate &&
+          (options.compareAndDelete || options.dryRun)
+        ) {
+          verboseMessage(
+            `Comparing current deployment with the master directory ${state.getDirectory()}, --dry-run flag is ${options.dryRun}.`
+          );
+          const outcome =
+            await compareDeploymentAndSyncWithMasterDirectory(
+              options.dryRun,
+              options.showDetail,
+              {
+                useStringArrays: false,
+                noDecode: false,
+                coords: false,
+                includeDefault: undefined,
+                includeActiveValues: false,
+                target: undefined,
+                includeReadOnly: undefined,
+                onlyRealm: undefined,
+                onlyGlobal: undefined,
+                onlyCustom: false,
+              },
+              importOptions
+            );
           if (!outcome) process.exitCode = 1;
         }
         // --all-separate -A

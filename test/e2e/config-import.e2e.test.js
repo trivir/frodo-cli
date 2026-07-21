@@ -32,6 +32,14 @@ rm test/e2e/exports/all/forgeops/all.forgeops.json
 rm -rf test/e2e/exports/all-separate/forgeops
 FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo config export -NRdaD test/e2e/exports/all/forgeops -f all.forgeops.json
 FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo config export -NRdAD test/e2e/exports/all-separate/forgeops
+FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am frodo config export -NRdaD test/e2e/exports/all -f all.classic.json --include-active-values
+FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.com:8080/am frodo config export -NRdxAD test/e2e/exports/all-separate/classic --include-active-values
+
+To update forgeops exports, ensure you have a local on-prem instance of forgeops with the host https://platform.dev.trivir.com/am, then run these:
+rm test/e2e/exports/all/all.forgeops.json
+rm -rf test/e2e/exports/all-separate/forgeops
+FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config export -NRdaD test/e2e/exports/all -f all.forgeops.json --include-active-values
+FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config export -NRdxAD test/e2e/exports/all-separate/forgeops --include-active-values
 
 To record, run these:
 
@@ -44,6 +52,13 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_file frodo config import --file test/e2e/exports/all-separate/cloud/realm/root-alpha/script/mode.script.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_all_f frodo config import --all -f test/e2e/exports/all/all.empty.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_all-separate_D frodo config import --all-separate -D nonexistant
+// Cloud compare-and-delete
+FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config import -adf test/e2e/exports/all/all.forgeops.json --dry-run -m forgeops
+FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config import -adf test/e2e/exports/all/all.forgeops.json --dry-run --compare-and-delete -m forgeops --include-active-values --show-detail
+FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config import -adf test/e2e/exports/all/all.forgeops.json --compare-and-delete --include-active-values -m forgeops
+FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config import -AdD test/e2e/exports/all-separate/forgeops --dry-run -m forgeops
+FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config import -AdD test/e2e/exports/all-separate/forgeops --dry-run --compare-and-delete -m forgeops --include-active-values --show-detail
+FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://platform.dev.trivir.com/am frodo config import -AdD test/e2e/exports/all-separate/forgeops --compare-and-delete --include-active-values -m forgeops
 // Cloud IGA
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_caf frodo config import -caf test/e2e/exports/all/all.iga.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_AD frodo config import -AD test/e2e/exports/all-separate/iga
@@ -60,6 +75,10 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/a
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_all_dynamic_file_type frodo config import --all --dynamic --file test/e2e/exports/all/forgeops/all.forgeops.json --type forgeops
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_all_static_dynamic_file_type frodo config import --all --static --dynamic --file test/e2e/exports/all/forgeops/all.forgeops.json --type forgeops
 */
+
+
+import cp from 'child_process';
+import { promisify } from 'util';
 import {
   getEnv,
   testFail,
@@ -67,6 +86,7 @@ import {
 } from './utils/TestUtils';
 import { connection as c, iga_connection as ic, classic_connection as cc, forgeops_connection as fc } from './utils/TestConfig';
 
+const exec = promisify(cp.exec);
 process.env['FRODO_MOCK'] ||= '1';
 // Each FRODO_TEST_NAME below pins the recording identity of its command (the args id it was recorded under, or a fixed label); test/unit/E2eRecordingIdentity.test.js checks every pin.
 const cloudEnv = getEnv(c);
@@ -82,6 +102,7 @@ const allCloudExport = `${allDirectory}/${allCloudFileName}`;
 const allClassicExport = `${allDirectory}/${allClassicFileName}`;
 const allSeparateCloudDirectory = `test/e2e/exports/all-separate/cloud`;
 const allSeparateClassicDirectory = `test/e2e/exports/all-separate/classic`;
+const allSeparateForgeopsDirectory = `test/e2e/exports/all-separate/forgeops`;
 
 // Dedicated fixtures for the full-tenant re-import tests below -- kept separate
 // from all.cloud.json/all-separate/cloud above, which ~30 other *-import.e2e.test.js
@@ -94,6 +115,8 @@ const allSeparateCloudFullImportDirectory = `test/e2e/exports/all-separate/cloud
 describe('frodo config import', () => {
 
   describe('Cloud', () => {
+
+
 
     // Full-tenant re-import: exports the tenant's own current config and
     // imports it right back into the same tenant. Even reimporting a
@@ -245,5 +268,135 @@ describe('frodo config import', () => {
       const CMD = `frodo config import --all --static --dynamic --file ${allForgeopsExport} --type forgeops`;
       await testFail(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_static_dynamic_file_type' } });
     });
+  });
+
+// compare-and-delete
+// TODO: Update inherited comparison tests to use current test utilities
+// and recording identities after rebase.
+
+  test.skip(`"frodo config import -af ${allCloudExport} --dry-run" Import the webhook service with no errors`, async () => {
+    const CMD = `frodo config import -af ${allCloudExport} --dry-run`;
+    const { stdout } = await exec(CMD, cloudEnv);
+    expect(removeAnsiEscapeCodes(stdout)).toMatchSnapshot();
+  });
+
+  test.skip(`"frodo config import -af ${allCloudExport} --dry-run --compare-and-delete --include-active-values --show-detail" Import everything from "${allCloudExport}", including default scripts.`, async () => {
+    const CMD = `frodo config import -af ${allCloudExport} --dry-run --compare-and-delete --include-active-values --show-detail`;
+    try {
+      await exec(CMD, cloudEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch.
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  }, 300000);
+
+  test.skip(`"frodo config import -af ${allCloudExport} --compare-and-delete --include-active-values" Import everything from "${allCloudExport}", including default scripts.`, async () => {
+    const CMD = `frodo config import -af ${allCloudExport} --compare-and-delete --include-active-values`;
+    try {
+      await exec(CMD, cloudEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch.
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  });
+
+
+  test.skip(`"frodo config import -AD ${allSeparateCloudDirectory} --dry-run" Import everything with secret values from directory "${allSeparateCloudDirectory}"`, async () => {
+    const CMD = `frodo config import -AD ${allSeparateCloudDirectory} --dry-run`;
+    const { stdout } = await exec(CMD, cloudEnv);
+    expect(removeAnsiEscapeCodes(stdout)).toMatchSnapshot();
+  });
+
+  test.skip(`"frodo config import -AD ${allSeparateCloudDirectory} --dry-run --compare-and-delete --include-active-values --show-detail" Import everything with secret values from directory "${allSeparateCloudDirectory}"`, async () => {
+    const CMD = `frodo config import -AD ${allSeparateCloudDirectory} --dry-run --compare-and-delete --include-active-values --show-detail`;
+    try {
+      await exec(CMD, cloudEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch. 
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  });
+ 
+  test.skip(`"frodo config import -AD ${allSeparateCloudDirectory} --compare-and-delete --include-active-values" Import everything with secret values from directory "${allSeparateCloudDirectory}"`, async () => {
+    const CMD = `frodo config import -AD ${allSeparateCloudDirectory} --compare-and-delete  --include-active-values`;
+    try {
+      await exec(CMD, cloudEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch. 
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  });
+
+  // forgeops 
+  test.skip(`"frodo config import -adf ${allForgeopsExport} --dry-run -m forgeops" Import the webhook service with no errors`, async () => {
+    const CMD = `frodo config import -adf ${allForgeopsExport} --dry-run -m forgeops`;
+    const { stdout } = await exec(CMD, forgeopsEnv);
+    expect(removeAnsiEscapeCodes(stdout)).toMatchSnapshot();
+  });
+
+  test.skip(`"frodo config import -adf ${allForgeopsExport} --dry-run --compare-and-delete -m forgeops --include-active-values --show-detail" Import everything from "${allForgeopsExport}", including default scripts.`, async () => {
+    const CMD = `frodo config import -adf ${allForgeopsExport} --dry-run --compare-and-delete -m forgeops --include-active-values --show-detail`;
+    try {
+      await exec(CMD, forgeopsEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch.
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  }, 300000);
+
+  test.skip(`"frodo config import -adf ${allForgeopsExport} --compare-and-delete --include-active-values -m forgeops" Import everything from "${allForgeopsExport}", including default scripts.`, async () => {
+    const CMD = `frodo config import -adf ${allForgeopsExport} --compare-and-delete --include-active-values -m forgeops`;
+    try {
+      await exec(CMD, forgeopsEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch.
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  });
+
+  test.skip(`"frodo config import -AdD ${allSeparateForgeopsDirectory} --dry-run -m forgeops" Import everything with secret values from directory "${allSeparateCloudDirectory}"`, async () => {
+    const CMD = `frodo config import -AdD ${allSeparateForgeopsDirectory} --dry-run -m forgeops`;
+    try {
+      await exec(CMD, forgeopsEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch. 
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  });
+  test.skip(`"frodo config import -AdD ${allSeparateForgeopsDirectory} --dry-run --compare-and-delete -m forgeops --include-active-values --show-detail" Import everything with secret values from directory "${allSeparateCloudDirectory}"`, async () => {
+    const CMD = `frodo config import -AdD ${allSeparateForgeopsDirectory} --dry-run --compare-and-delete -m forgeops --include-active-values --show-detail`;
+    try {
+      await exec(CMD, forgeopsEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch. 
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
+  });
+  test.skip(`"frodo config import -AdD ${allSeparateForgeopsDirectory} --compare-and-delete --include-active-values -m forgeops" Import everything with secret values from directory "${allSeparateCloudDirectory}"`, async () => {
+    const CMD = `frodo config import -AdD ${allSeparateForgeopsDirectory} --compare-and-delete --include-active-values -m forgeops`;
+    try {
+      await exec(CMD, forgeopsEnv);
+      fail("Command should've failed")
+    } catch (e) {
+      // parallel test execution alters the progress bar output causing the snapshot to mismatch. 
+      // only workable solution I could find was to remove progress bar output altogether from such tests.
+      expect(removeProgressBarOutput(removeAnsiEscapeCodes(e.stderr))).toMatchSnapshot();
+    }
   });
 });
