@@ -16,22 +16,18 @@ import {
   type ThemeExportInterface,
   type WorkflowExportInterface,
 } from '@rockcarver/frodo-lib';
-import * as path from 'path';
-
 import {
   getConfig,
   getFullExportConfig,
   getFullExportConfigFromDirectory,
 } from '../utils/Config';
-import { OperationRun } from '../utils/OperationRun';
-import { saveServersToFiles } from './classic/ServerOps';
-import { extractWorkflowScriptsToFiles } from './cloud/iga/IgaWorkflowOps';
 import {
   cleanupProgressIndicators,
   printError,
   printMessage,
   verboseMessage,
 } from '../utils/Console';
+import { OperationRun } from '../utils/OperationRun';
 import {
   deleteAgent,
   deleteIdentityGatewayAgent,
@@ -39,12 +35,14 @@ import {
   deleteWebAgent,
 } from './AgentOps';
 import { deleteApplication } from './ApplicationOps';
+import { saveServersToFiles } from './classic/ServerOps';
+import { extractWorkflowScriptsToFiles } from './cloud/iga/IgaWorkflowOps';
 import { deleteVariableById } from './cloud/VariablesOps';
 import {
   deleteConfigEntityById,
   ManagedSkeleton,
+  writeIdmObjectToDirectory,
   writeManagedJsonToDirectory,
-  writeIdmObjectToDirectory
 } from './IdmOps';
 import { deleteJourney } from './JourneyOps';
 import {
@@ -52,17 +50,16 @@ import {
   writeMappingJsonToDirectory,
   writeSyncJsonToDirectory,
 } from './MappingOps';
+import { deleteCustomNode, extractCustomNodeScriptsToFiles } from './NodeOps';
 import { deleteOauth2ClientById } from './OAuth2ClientOps';
 import { deletePolicyById } from './PolicyOps';
 import { deletePolicySetById } from './PolicySetOps';
 import { deleteResourceTypeUsingName } from './ResourceTypeOps';
+import { deleteSaml2ProviderById } from './Saml2Ops';
 import { deleteScriptId, extractScriptsToFiles } from './ScriptOps';
+import { deleteSecretStore } from './SecretStoreOps';
 import { deleteService, deleteServiceNextDescendents } from './ServiceOps.js';
 import { deleteTheme, extractThemeHTMLToFiles } from './ThemeOps';
-import { deleteCustomNode, extractCustomNodeScriptsToFiles } from './NodeOps';
-import { errorHandler } from './utils/OpsUtils';
-import { deleteSecretStore } from './SecretStoreOps';
-import { deleteSaml2ProviderById } from './Saml2Ops';
 
 const {
   getTypedFilename,
@@ -73,7 +70,6 @@ const {
   getRealmUsingExportFormat,
 } = frodo.utils;
 const { deleteDeepByKey } = frodo.utils.json;
-
 const { exportFullConfiguration, importFullConfiguration } = frodo.config;
 const { findOrphanedNodes, removeOrphanedNodes } = frodo.authn.node;
 
@@ -218,17 +214,14 @@ export async function exportEverythingToFiles(
   try {
     // what the library could not export is named in the summary; what it could is counted when it is written
     const reportFailure = run.resultCallback();
-
     const exportData: FullExportInterface = await exportFullConfiguration(
       options,
       (error, result) => {
         if (error) reportFailure(error, result);
       }
     );
-
     delete exportData.meta;
     const baseDirectory = getWorkingDirectory(true);
-
     // every kind of configuration is one operation: a failure is printed and named, the others are still written
     const exportKind = async (
       name: string,
@@ -327,7 +320,6 @@ export function exportItem(
       if (!fs.existsSync(`${baseDirectory}/cot`)) {
         fs.mkdirSync(`${baseDirectory}/cot`);
       }
-
       Object.entries(obj.cot).forEach(([id, value]: [string, any]) => {
         samlData.saml.cot = {
           [id]: value,
@@ -344,7 +336,6 @@ export function exportItem(
     }
     Object.entries(obj.hosted)
       .concat(Object.entries(obj.remote))
-
       .forEach(([id, value]: [string, any]) => {
         const filename = getTypedFilename(
           value.entityId ? value.entityId : id,
@@ -517,23 +508,13 @@ export async function importEverythingFromFile(
   },
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'item', allowFailures });
   try {
     const data = await getFullExportConfig(file);
-    const importedEntities = await importFullConfiguration(
-      data,
-      options,
-      run.resultCallback()
-    );
-    if (!importedEntities.length) {
-      printMessage('No configuration was imported.', 'warn');
-    }
-    return run.finish();
+    return await importFullConfig(data, options, allowFailures);
   } catch (error) {
-    // not an item failure: the file could not be read or the import could not start
+    // not an item failure: the file could not be read or parsed
     cleanupProgressIndicators();
     printError(error);
-    if (run.hasFailures) run.finish();
   }
   return false;
 }
@@ -563,23 +544,13 @@ export async function importEverythingFromFiles(
   },
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'item', allowFailures });
   try {
     const data = await getFullExportConfigFromDirectory(getWorkingDirectory());
-    const importedEntities = await importFullConfiguration(
-      data,
-      options,
-      run.resultCallback()
-    );
-    if (!importedEntities.length) {
-      printMessage('No configuration was imported.', 'warn');
-    }
-    return run.finish();
+    return await importFullConfig(data, options, allowFailures);
   } catch (error) {
-    // not an item failure: the directory could not be read or the import could not start
+    // not an item failure: the directory could not be read
     cleanupProgressIndicators();
     printError(error);
-    if (run.hasFailures) run.finish();
   }
   return false;
 }
@@ -633,32 +604,18 @@ export async function importEntityfromFile(
       data.realm[realm] = {} as FullRealmExportInterface;
       await getConfig(data.realm[realm], file, undefined);
     }
-    let failed = false;
-    const imports = await importFullConfiguration(data, options, (error) => {
-      if (!error) return;
-      printError(error);
-      failed = true;
-    });
-    if (imports.length === 0) {
-      throw new FrodoError(`No imports were made`);
-    }
-    return !failed;
+    return await importFullConfig(data, options, false, true);
   } catch (error) {
     printError(error);
   }
   return false;
 }
 
-
-
-
-
-
 /**
- * This function changes a keypath to an object.
- * @param str
- * @param o
- * @returns
+ * Retrieves the value at the specified key path in a configuration object.
+ * @param {string[]} strArr the keys representing the path to the value
+ * @param {any} o the configuration object to traverse
+ * @returns {any} the value at the specified key path
  */
 function makeObject(strArr: string[], o: any): any {
   let obj = o;
@@ -669,40 +626,37 @@ function makeObject(strArr: string[], o: any): any {
 }
 
 /**
- * Save an object to a txt file.
- * @param obj
- * @param filePath
- * @param encoding text encoding (default: utf8)
+ * Imports configuration data into the current deployment.
+ * @param {FullExportInterface} data the configuration data to import
+ * @param {FullImportOptions} options import options
+ * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
+ * @param {boolean} requireImport true to fail if no configuration is imported. Default: false
+ * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
-function toText(obj: any, filePath: string): void {
-  const formattedText = JSON.stringify(obj, null, 2);
-  fs.writeFileSync(filePath, formattedText, 'utf8');
-}
-
-/**
- * Import Master config data to the cloud
- * @param master
- * @param options
- * @returns
- */
-export async function importMasterToCloud(
-  master: any,
-  options: FullImportOptions
+export async function importFullConfig(
+  data: FullExportInterface,
+  options: FullImportOptions,
+  allowFailures: boolean = false,
+  requireImport: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'item', allowFailures });
   try {
-    verboseMessage('importMasterToCloud function in ');
-    const collectErrors: Error[] = [];
-    await importFullConfiguration(master, options, errorHandler);
-    if (collectErrors.length > 0) {
-      throw new FrodoError(
-        `Errors occurred during full config import`,
-        collectErrors
-      );
+    const importedEntities = await importFullConfiguration(
+      data,
+      options,
+      run.resultCallback()
+    );
+    if (!importedEntities.length) {
+      if (requireImport) {
+        throw new FrodoError('No imports were made');
+      }
+      printMessage('No configuration was imported.', 'warn');
     }
-    return true;
+    return run.finish();
   } catch (error) {
     cleanupProgressIndicators();
     printError(error);
+    if (run.hasFailures) run.finish();
   }
   return false;
 }
@@ -723,11 +677,10 @@ export async function compareConfigDeep(
   master: any,
   currentPath: string[] = [],
   result: string[] = [],
-  showDetail?:boolean
+  showDetail?: boolean
 ): Promise<string[]> {
   const currentPathStr = currentPath.join('.');
   const isGlobal = currentPath[0] === 'global';
-
   if (
     typeof orphan === 'object' &&
     orphan !== null &&
@@ -762,22 +715,21 @@ export async function compareConfigDeep(
     }
   } else {
     const normalizedOrphan = currentPathStr.endsWith('script')
-      ? await normalizeScriptValue(orphan)
+      ? normalizeScriptValue(orphan)
       : orphan;
     const normalizedMaster = currentPathStr.endsWith('script')
-      ? await normalizeScriptValue(master)
+      ? normalizeScriptValue(master)
       : master;
-
     if (normalizedOrphan !== normalizedMaster) {
       if (!ignoreList.some((ignored) => currentPathStr.includes(ignored))) {
         if (!shouldIgnore(fullConfig, currentPath, isGlobal)) {
-          if(showDetail){
-          printMessage("Detected difference: " + currentPathStr);
-          verboseMessage("--------Compare Result on Cloud ---------");
-          verboseMessage(normalizedOrphan);
-          verboseMessage("--------Compare Result on Master---------");
-          verboseMessage(normalizedMaster);
-          verboseMessage("-------------------------------------------");
+          if (showDetail) {
+            printMessage('Detected difference: ' + currentPathStr);
+            verboseMessage('--------Compare Result on Cloud ---------');
+            verboseMessage(normalizedOrphan);
+            verboseMessage('--------Compare Result on Master---------');
+            verboseMessage(normalizedMaster);
+            verboseMessage('-------------------------------------------');
           }
           result.push(currentPathStr);
         }
@@ -795,12 +747,16 @@ export async function compareConfigDeep(
 function buildResultObject(resultPaths, fullConfig) {
   const objectResult = {};
 
-  resultPaths.forEach(pathStr => {
+  resultPaths.forEach((pathStr) => {
     const pathArray = pathStr.split('.');
-    
+
     let valueToCopy = fullConfig;
     for (const key of pathArray) {
-      if (valueToCopy && typeof valueToCopy === 'object' && key in valueToCopy) {
+      if (
+        valueToCopy &&
+        typeof valueToCopy === 'object' &&
+        key in valueToCopy
+      ) {
         valueToCopy = valueToCopy[key];
       } else {
         valueToCopy = undefined;
@@ -825,19 +781,13 @@ function buildResultObject(resultPaths, fullConfig) {
   return objectResult;
 }
 
-async function normalizeScriptValue(value: any): Promise<string> {
-  let result: string;
-
-  if (Array.isArray(value)) {
-    result = value.join('\n');
-  } else if (typeof value === 'string') {
-    result = value;
-  } 
-
-  if (result && result.length > 0 && !result.endsWith('\n')) {
-    result += '\n';
-  }
-  return result;
+function normalizeScriptValue(value: any): string {
+  const result = Array.isArray(value)
+    ? value.join('\n')
+    : typeof value === 'string'
+      ? value
+      : undefined;
+  return result && !result.endsWith('\n') ? result + '\n' : result;
 }
 
 function isEmptyObject(value: any): boolean {
@@ -848,6 +798,7 @@ function isEmptyObject(value: any): boolean {
     Object.keys(value).length === 0
   );
 }
+
 function shouldIgnore(config, strArr, isGlobal): boolean {
   if (isGlobal) {
     if (strArr.length === 2 && isEmptyObject(makeObject(strArr, config))) {
@@ -863,10 +814,10 @@ function shouldIgnore(config, strArr, isGlobal): boolean {
     }
   }
 }
+
 async function trimCompareResult(items: string[]): Promise<string[]> {
   const result: string[] = [];
   const seen = new Set<string>();
-
   for (const item of items) {
     const prefix = getEntityPrefix(item);
     if (!seen.has(prefix)) {
@@ -874,7 +825,6 @@ async function trimCompareResult(items: string[]): Promise<string[]> {
       result.push(prefix);
     }
   }
-
   return result;
 }
 
@@ -907,7 +857,6 @@ function getEntityPrefix(path: string): string {
   } else {
     return parts.slice(0, 4).join('.'); // ex) realm.root-alpha.secretstore.config
   }
-  return path;
 }
 
 /**
@@ -916,27 +865,20 @@ function getEntityPrefix(path: string): string {
  * @returns Coinfig type
  */
 function getType(arr: string[], isGlobal: boolean): string {
-  let type = '';
-  if (isGlobal) {
-    type = arr[1];
-  } else {
-    type = arr[2];
-    
-  }
-
-  if (type == 'trees') {
+  let type = isGlobal ? arr[1] : arr[2];
+  if (type === 'trees') {
     type = 'journey';
-  } else if (type == 'emailTemplate') {
+  } else if (type === 'emailTemplate') {
     type = 'idm';
-  } else if (type == 'saml' && arr[3]== 'cot'){
-      type = 'cot'
+  } else if (type === 'saml' && arr[3] === 'cot') {
+    type = 'cot';
   }
   verboseMessage(`Entity type detected: ${type}`);
   return type;
 }
 
-function getObjectAtKey(arr: string[], depth:number, obj): any {
-  verboseMessage("getObjectAtKey------------------------")
+function getObjectAtKey(arr: string[], depth: number, obj): any {
+  verboseMessage('getObjectAtKey------------------------');
   for (let i = 0; i < depth; i++) {
     obj = obj[arr[i]];
   }
@@ -964,23 +906,18 @@ function setRealm(arr: string[], type: string, inRealm: boolean) {
   }
 }
 
-function isWholeEntity(depth:number, isGlobal:boolean, type: string){
-  verboseMessage("isWholeEntity=========================")
-  
-  if(isGlobal && depth<3){
-    return true
-  }
-  else if (!isGlobal && depth<4){
-    return true
-  }
-  else if (type == 'saml' && depth ==4){
-    return true
-  }
-  else{
-    return false
+function isWholeEntity(depth: number, isGlobal: boolean, type: string) {
+  verboseMessage('isWholeEntity=========================');
+  if (isGlobal && depth < 3) {
+    return true;
+  } else if (!isGlobal && depth < 4) {
+    return true;
+  } else if (type == 'saml' && depth == 4) {
+    return true;
+  } else {
+    return false;
   }
 }
-
 
 /**
  * delete stuff from cloud
@@ -994,34 +931,40 @@ async function deleteFromCloud(
   effectSecrets: boolean,
   orphan: any
 ): Promise<boolean> {
-  
-    verboseMessage( "keyString  = " + keyStringArray);
-    verboseMessage('deleteFromCloud function in -------- ');
-    // const errorList: { key: string; error: any; message: string }[] = [];
-
-    for (let i=0; i<keyStringArray.length; i++) {
-      const key =keyStringArray[i];
-      try {
-     
-      const keyArray =key.split('.');
+  verboseMessage('keyString  = ' + keyStringArray);
+  verboseMessage('deleteFromCloud function in -------- ');
+  for (let i = 0; i < keyStringArray.length; i++) {
+    const key = keyStringArray[i];
+    try {
+      const keyArray = key.split('.');
       const keyDepth = keyArray.length;
       const isGlobal = keyArray[0] === 'global';
       const inRealm = keyArray[0] === 'realm';
       const type = getType(keyArray, isGlobal);
-      const keyObject = getObjectAtKey(keyArray,keyDepth, orphan);
-        if(isWholeEntity(keyDepth,isGlobal, type) && keyObject && typeof keyObject ==='object'){
-          const subKeys = Object.keys(keyObject).map(subKey => `${key}.${subKey}`);
-          verboseMessage("The whole entity "+ key+ " is detected. Sub properties of the entity are added to be deleted: "+ subKeys)
-          keyStringArray.push(...subKeys);
-          continue;
-        }
+      const keyObject = getObjectAtKey(keyArray, keyDepth, orphan);
+      if (
+        isWholeEntity(keyDepth, isGlobal, type) &&
+        keyObject &&
+        typeof keyObject === 'object'
+      ) {
+        const subKeys = Object.keys(keyObject).map(
+          (subKey) => `${key}.${subKey}`
+        );
+        verboseMessage(
+          'The whole entity ' +
+            key +
+            ' is detected. Sub properties of the entity are added to be deleted: ' +
+            subKeys
+        );
+        keyStringArray.push(...subKeys);
+        continue;
+      }
       setRealm(keyArray, type, inRealm);
-      
-      verboseMessage("inside for loop, type = "+ type);
-      verboseMessage("inside for loop, currentName = "+ keyArray[keyDepth-1]);
-      verboseMessage("inside for loop, key = "+ key);
-
-
+      verboseMessage('inside for loop, type = ' + type);
+      verboseMessage(
+        'inside for loop, currentName = ' + keyArray[keyDepth - 1]
+      );
+      verboseMessage('inside for loop, key = ' + key);
       switch (type) {
         case 'application': {
           const application = keyObject;
@@ -1041,7 +984,7 @@ async function deleteFromCloud(
           break;
         }
         case 'journey': {
-          const journeyId = keyArray[keyDepth-1];
+          const journeyId = keyArray[keyDepth - 1];
           verboseMessage(
             `Deleting journey ${journeyId} in realm "${state.getRealm()}"...`
           );
@@ -1113,7 +1056,7 @@ async function deleteFromCloud(
           break;
         }
         case 'service': {
-          const serviceId = keyArray[keyDepth-1];
+          const serviceId = keyArray[keyDepth - 1];
           if (isGlobal) {
             //if the service is global.service, it only deletes the descendents
             verboseMessage(`service Id: ${serviceId}`);
@@ -1136,9 +1079,8 @@ async function deleteFromCloud(
             break;
           }
         }
-        // Taken care of by Idm
         case 'theme': {
-          const themeName = keyArray[keyDepth-1];
+          const themeName = keyArray[keyDepth - 1];
           verboseMessage(`delete theme with theme Id: ${themeName}`);
           logmessages.push(`delete theme with theme Id: ${themeName}`);
           const outcome = await deleteTheme(themeName);
@@ -1174,27 +1116,32 @@ async function deleteFromCloud(
           }
           break;
         }
-
-        case 'secretstore':{
+        case 'secretstore': {
           const secretStore = keyObject;
           verboseMessage(`Secret Store Id: ${secretStore._id}`);
-          const outcome = await deleteSecretStore(secretStore._id, secretStore._type._id, false);
+          const outcome = await deleteSecretStore(
+            secretStore._id,
+            secretStore._type._id,
+            false
+          );
           logmessages.push(`delete secret store ${key}`);
           logmessages.push(`outcome: ${outcome}`);
           logmessages.push(' ');
           verboseMessage(`delete secret store ${key}\n`);
-          break;        
+          break;
         }
-
-        case 'nodeTypes':{
+        case 'nodeTypes': {
           const customNode = keyObject;
           verboseMessage(`Secret Store Id: ${customNode._id}`);
-          const outcome = await deleteCustomNode(customNode._id, customNode.displayName);
+          const outcome = await deleteCustomNode(
+            customNode._id,
+            customNode.displayName
+          );
           logmessages.push(`delete custom node ${key}`);
           logmessages.push(`outcome: ${outcome}`);
           logmessages.push(' ');
           verboseMessage(`delete custom node ${key}\n`);
-          break;        
+          break;
         }
         case 'sync': {
           const sync = keyObject;
@@ -1288,11 +1235,10 @@ async function deleteFromCloud(
         }
         // These next three object types have deletes written for them, but they are not promotable so we don't worry about effecting them
         case 'cot': {
-          const cot  = keyArray[keyDepth-1]
           break;
         }
         case 'policyset': {
-          const policyset = keyArray[keyDepth-1]
+          const policyset = keyArray[keyDepth - 1];
           verboseMessage(`policy set Id: ${policyset}`);
           const outcome = await deletePolicySetById(policyset);
           logmessages.push(`delete policy set ${key}`);
@@ -1302,9 +1248,9 @@ async function deleteFromCloud(
           break;
         }
         case 'saml': {
-          const saml = keyObject
+          const saml = keyObject;
           verboseMessage(`policy set Id: ${saml._id}`);
-           const outcome = await deleteSaml2ProviderById(saml._id);
+          const outcome = await deleteSaml2ProviderById(saml._id);
           logmessages.push(`delete policy ${key}`);
           logmessages.push(`outcome: ${outcome}`);
           logmessages.push(' ');
@@ -1317,14 +1263,10 @@ async function deleteFromCloud(
           verboseMessage(`No delete ${key} not setup for type ${type}\n`);
           break;
         }
-      }} catch (error: any) {
-        printError(error);
-      //   errorList.push({
-      //     key: key,
-      //     error: error,
-      //     message: error?.message
-      //   });      
       }
+    } catch (error: any) {
+      printError(error);
+    }
   }
   return true;
 }
@@ -1335,7 +1277,7 @@ async function deleteFromCloud(
 export async function compareDeploymentAndSyncWithMasterFile(
   masterFile: string,
   dryRun: boolean,
-  showDetail?:boolean,
+  showDetail?: boolean,
   exportOptions: FullExportOptions = {
     useStringArrays: false,
     noDecode: false,
@@ -1364,25 +1306,14 @@ export async function compareDeploymentAndSyncWithMasterFile(
   }
 ): Promise<boolean> {
   try {
-    const collectErrors: Error[] = [];
-    const exportData = await exportFullConfiguration(
-      exportOptions,
-      errorHandler
-    );
-    delete exportData.meta;
-    deleteDeepByKey(exportData, '_rev');
-
-    const rawData = fs.readFileSync(path.resolve(masterFile), 'utf8');
-    const masterConfig = JSON.parse(rawData);
-
-    await runCompareAndSync(
-      exportData,
+    const masterConfig = await getFullExportConfig(masterFile);
+    return await runCompareAndSync(
       masterConfig,
+      exportOptions,
       importOptions,
       dryRun,
       showDetail
     );
-    return true;
   } catch (error) {
     printError(error);
   }
@@ -1423,26 +1354,16 @@ export async function compareDeploymentAndSyncWithMasterDirectory(
   }
 ): Promise<boolean> {
   try {
-    const collectErrors: Error[] = [];
-    const exportData = await exportFullConfiguration(
-      exportOptions,
-      errorHandler
-    );
-
-    delete exportData.meta;
-    deleteDeepByKey(exportData, '_rev');
-
     const masterConfig = await getFullExportConfigFromDirectory(
       getWorkingDirectory()
     );
-    await runCompareAndSync(
-      exportData,
+    return await runCompareAndSync(
       masterConfig,
+      exportOptions,
       importOptions,
       dryRun,
       showDetail
     );
-    return true;
   } catch (error) {
     printError(error);
   }
@@ -1450,13 +1371,27 @@ export async function compareDeploymentAndSyncWithMasterDirectory(
 }
 
 async function runCompareAndSync(
-  exportData: any,
-  masterConfig: any,
+  masterConfig: FullExportInterface,
+  exportOptions: FullExportOptions,
   importOptions: FullImportOptions,
   dryRun: boolean,
-  showDetail?: boolean,
+  showDetail?: boolean
 ): Promise<boolean> {
   try {
+    const collectErrors: FrodoError[] = [];
+    const exportData = await exportFullConfiguration(exportOptions, (error) => {
+      if (error) {
+        collectErrors.push(error);
+      }
+    });
+    if (collectErrors.length > 0) {
+      throw new FrodoError(
+        'Errors occurred during full config export',
+        collectErrors
+      );
+    }
+    delete exportData.meta;
+    deleteDeepByKey(exportData, '_rev');
     const compareResult = await compareConfigDeep(
       exportData,
       exportData,
@@ -1465,41 +1400,42 @@ async function runCompareAndSync(
       [],
       showDetail
     );
-    const cloudResultObject = await buildResultObject(compareResult,exportData)
-    const masterResultObject = await buildResultObject(compareResult,masterConfig)
-    const trimResult = await trimCompareResult(compareResult);  
-    const sortResult = await sortTrimResult(trimResult, priorityList); 
-    if (showDetail){
-      saveJsonToFile(cloudResultObject,"cloudDiffObject.json", false,false);
-      printMessage("Detailed cloud config diff ogject saved at cloudDiffObject.json")
-      saveJsonToFile(masterResultObject,"masterDiffObject.json", false,false);
-      printMessage("Detailed master config diff ogject saved at masterDiffObject.json")
-    }
-    else{
-      printMessage("Use --show-detail if you want the detailed result saved.");
-      printMessage("Use --show-detail --verbose to print detail result in the terminal. This might only work with --dry-run.");
-      printMessage("Result after comparison:");
+    const cloudResultObject = await buildResultObject(
+      compareResult,
+      exportData
+    );
+    const masterResultObject = await buildResultObject(
+      compareResult,
+      masterConfig
+    );
+    const trimResult = await trimCompareResult(compareResult);
+    const sortResult = await sortTrimResult(trimResult, priorityList);
+    if (showDetail) {
+      saveJsonToFile(cloudResultObject, 'cloudDiffObject.json', false, false);
+      printMessage(
+        'Detailed cloud config diff object saved at cloudDiffObject.json'
+      );
+      saveJsonToFile(masterResultObject, 'masterDiffObject.json', false, false);
+      printMessage(
+        'Detailed master config diff object saved at masterDiffObject.json'
+      );
+    } else {
+      printMessage('Use --show-detail if you want the detailed result saved.');
+      printMessage(
+        'Use --show-detail --verbose to print detail result in the terminal. This might only work with --dry-run.'
+      );
+      printMessage('Result after comparison:');
       printMessage(sortResult);
     }
-    
-
-    
-    //toText(sortResult, 'sortTrimResult.txt');
-    //toText(compareResult, 'compareResult.txt');
-
     if (!dryRun) {
-      verboseMessage(
-        '--dry-run is false, so it will prompt to delete from cloud '
-      );
+      verboseMessage('--dry-run is false, deleting configuration differences');
       await deleteFromCloud(
         sortResult,
         importOptions.includeActiveValues,
         exportData
       );
-      verboseMessage(
-        '--delete-and-import is true so it will promt to import master to cloud '
-      );
-      await importMasterToCloud(masterConfig, importOptions);
+      verboseMessage('Importing master configuration into the deployment');
+      return await importFullConfig(masterConfig, importOptions);
     }
     return true;
   } catch (error) {

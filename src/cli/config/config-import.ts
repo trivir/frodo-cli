@@ -105,20 +105,19 @@ export default function setup() {
     .addOption(
       new Option(
         '--compare-and-delete',
-        'Import master config directory to the deployement. It will override the master config and delete the added config in the deployment. Assign master config with -f or -D flag. It is highly recommended to simulate this feature first, by using --dry-run flag to see the differences between the master config and the current config from the tenant.\n' 
-         +'Ignored with --dry-run'
+        'Synchronize the current deployment with the master configuration specified by -f or -D. Import new or updated configuration and delete configuration that does not exist in the master configuration. Use --dry-run to preview changes before synchronizing. Ignored when --dry-run is specified.'
       )
     )
     .addOption(
       new Option(
         '--dry-run',
-        'Compares changes between the config in the master file/directory (specified with -f or -D) and the current config from the deployment'
+        'Compare configuration in the master file or directory (specified with -f or -D) with configuration exported from the current deployment without modifying the deployment.'
       )
     )
     .addOption(
       new Option(
         '--show-detail',
-        'Show or save detailed result for differences detected after comparison. Use --show-detail --verbose to print the detail result on terminal. Ignored without --dry-run or --compare-and-delete.'
+        'Save detailed configuration differences to JSON files. Use with --verbose to also display detailed differences in the terminal. Ignored without --dry-run or --compare-and-delete.'
       )
     )
     .addHelpText(
@@ -225,11 +224,10 @@ export default function setup() {
           process.exitCode = 1;
         }
         // compare-and-delete or dry-run from a single file
-        else if (
-          options.all &&
-          (options.compareAndDelete || options.dryRun)
-        ) {
-          verboseMessage('Comparing deployment with master config file...');
+        else if (options.all && (options.compareAndDelete || options.dryRun)) {
+          verboseMessage(
+            `Comparing${options.dryRun ? '' : ' and syncing'} master config in '${options.file}' with deployment config.`
+          );
           const outcome = await compareDeploymentAndSyncWithMasterFile(
             options.file,
             options.dryRun,
@@ -266,26 +264,25 @@ export default function setup() {
           (options.compareAndDelete || options.dryRun)
         ) {
           verboseMessage(
-            `Comparing current deployment with the master directory ${state.getDirectory()}, --dry-run flag is ${options.dryRun}.`
+            `Comparing${options.dryRun ? '' : ' and syncing'} master config in '${state.getDirectory()}' with deployment config.`
           );
-          const outcome =
-            await compareDeploymentAndSyncWithMasterDirectory(
-              options.dryRun,
-              options.showDetail,
-              {
-                useStringArrays: false,
-                noDecode: false,
-                coords: false,
-                includeDefault: undefined,
-                includeActiveValues: false,
-                target: undefined,
-                includeReadOnly: undefined,
-                onlyRealm: undefined,
-                onlyGlobal: undefined,
-                onlyCustom: false,
-              },
-              importOptions
-            );
+          const outcome = await compareDeploymentAndSyncWithMasterDirectory(
+            options.dryRun,
+            options.showDetail,
+            {
+              useStringArrays: false,
+              noDecode: false,
+              coords: false,
+              includeDefault: undefined,
+              includeActiveValues: false,
+              target: undefined,
+              includeReadOnly: undefined,
+              onlyRealm: undefined,
+              onlyGlobal: undefined,
+              onlyCustom: false,
+            },
+            importOptions
+          );
           if (!outcome) process.exitCode = 1;
         }
         // --all-separate -A
