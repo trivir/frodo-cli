@@ -81,6 +81,9 @@ const { initTokenCache } = frodo.cache;
 process.noDeprecation = true;
 process.argv = normalizeExpandedHelpArgv(process.argv);
 
+// Override SIGINT (ctrl+c) to exit the program immediately. Exit code 130 is normally associated with SIGINT.
+process.on('SIGINT', () => process.exit(130));
+
 (async () => {
   // The tab engine of `frodo shell --web`, run by the native binary itself: the
   // web console starts its own executable with this variable and no command
