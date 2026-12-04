@@ -74,3 +74,5 @@ export const appTemplateId = 'azure.ad';
 export const appTemplateName = 'Microsoft Entra';
 export const appTemplateVersion = '3.1';
 export const appTemplatesFile = 'appTemplates.json';
+export const genericUuid = '2a02f3d6-01d6-4271-b8e2-954cf74083d9';
+export const genericName = 'myName';

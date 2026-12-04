@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { FrodoStubCommand } from '../FrodoCommand';
-import EventsCmd from './events/iga-events';
+import EventCmd from './event/iga-event';
 import WorkflowCmd from './workflow/iga-workflow';
 
 export default function setup() {
@@ -10,8 +10,8 @@ export default function setup() {
     CLOUD_DEPLOYMENT_TYPE_KEY,
   ]).description('Manage IGA configuration.');
 
+  program.addCommand(EventCmd().name('event').showHelpAfterError());
   program.addCommand(WorkflowCmd().name('workflow').showHelpAfterError());
-  program.addCommand(EventsCmd().name('events').showHelpAfterError());
 
   program.showHelpAfterError();
   return program;
