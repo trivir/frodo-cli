@@ -185,6 +185,504 @@ exports[`frodo config import Forgeops "frodo config import --all --dynamic --fil
 "
 `;
 
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --allow-failures --type forgeops": should import configuration and delete entities not present in the local file. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --allow-failures --type forgeops": should import configuration and delete entities not present in the local file. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Error Importing Services
+  Error importing services
+    Error putting global full service configs
+      Error putting global full service config DataStoreService
+        Error putting descendent 'application-store' of service 'DataStoreService'
+          Network error:
+            URL: https://nightly.gcp.forgeops.com/am/json/global-config/services/DataStoreService/config/application-store
+            Status: 400
+            Code: ERR_BAD_REQUEST
+            Reason: Bad Request
+            Message: The request body must include 'bindPassword'.
+✔ Finished Importing Everything to global!
+✔ Resolved all / realm dependencies.
+• Finished importing / realm journeys
+✔ Finished Importing Everything to root realm!
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys
+✔ Finished Importing Everything to root-alpha realm!
+✔ Resolved all bravo realm dependencies.
+• Finished importing bravo realm journeys
+✔ Finished Importing Everything to root-bravo realm!
+✔ Finished Importing all other AM config entities!
+Deleted root realm agent group: GroupAgentTest
+Deleted root realm theme: c2d06297-646e-41f3-afff-cb7872c46bc1
+Deleted root realm script: 84be5d1e-a52c-409d-86eb-b9d9ebbe804a
+Total configuration entities deleted: 3
+1 of 152 items failed:
+  - Error Importing Services: The request body must include 'bindPassword'.
+The exit code stays 0 because --allow-failures was given.
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --dry-run --dynamic --type forgeops": should only identify dynamic configuration entities to delete. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --dry-run --dynamic --type forgeops": should only identify dynamic configuration entities to delete. 2`] = `
+"Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 1 internal roles
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+Dry run: Deleting root realm agent group: GroupAgentTest
+Total configuration entities to be deleted: 1
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --dry-run --static --type forgeops": should only identify static configuration entities to delete. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --dry-run --static --type forgeops": should only identify static configuration entities to delete. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Dry run: Deleting root realm theme: c2d06297-646e-41f3-afff-cb7872c46bc1
+Dry run: Deleting root realm script: 84be5d1e-a52c-409d-86eb-b9d9ebbe804a
+Total configuration entities to be deleted: 2
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --no-backup --allow-failures --type forgeops": should import configuration and delete entities without creating a backup. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --no-backup --allow-failures --type forgeops": should import configuration and delete entities without creating a backup. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Error Importing Services
+  Error importing services
+    Error putting global full service configs
+      Error putting global full service config DataStoreService
+        Error putting descendent 'application-store' of service 'DataStoreService'
+          Network error:
+            URL: https://nightly.gcp.forgeops.com/am/json/global-config/services/DataStoreService/config/application-store
+            Status: 400
+            Code: ERR_BAD_REQUEST
+            Reason: Bad Request
+            Message: The request body must include 'bindPassword'.
+✔ Finished Importing Everything to global!
+✔ Resolved all / realm dependencies.
+• Finished importing / realm journeys
+✔ Finished Importing Everything to root realm!
+Error Importing Themes
+  Error importing alpha realm themes
+    Error updating alpha realm themes
+      Network error:
+        URL: https://nightly.gcp.forgeops.com/openidm/config/ui/themerealm
+        Status: 404
+        Code: ERR_BAD_REQUEST
+        Message: Not Found
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys
+✔ Finished Importing Everything to root-alpha realm!
+✔ Resolved all bravo realm dependencies.
+• Finished importing bravo realm journeys
+✔ Finished Importing Everything to root-bravo realm!
+✔ Finished Importing all other AM config entities!
+Deleted root realm agent group: GroupAgentTest
+Deleted root realm theme: c2d06297-646e-41f3-afff-cb7872c46bc1
+Deleted root realm script: 84be5d1e-a52c-409d-86eb-b9d9ebbe804a
+Total configuration entities deleted: 3
+2 of 151 items failed:
+  - Error Importing Services: The request body must include 'bindPassword'.
+  - Error Importing Themes: Not Found
+The exit code stays 0 because --allow-failures was given.
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --type forgeops": should prevent deletion when configuration import fails. 1`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Error Importing Services
+  Error importing services
+    Error putting global full service configs
+      Error putting global full service config DataStoreService
+        Error putting descendent 'application-store' of service 'DataStoreService'
+          Network error:
+            URL: https://nightly.gcp.forgeops.com/am/json/global-config/services/DataStoreService/config/application-store
+            Status: 400
+            Code: ERR_BAD_REQUEST
+            Reason: Bad Request
+            Message: The request body must include 'bindPassword'.
+✔ Finished Importing Everything to global!
+✔ Resolved all / realm dependencies.
+• Finished importing / realm journeys
+✔ Finished Importing Everything to root realm!
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys
+✔ Finished Importing Everything to root-alpha realm!
+✔ Resolved all bravo realm dependencies.
+• Finished importing bravo realm journeys
+✔ Finished Importing Everything to root-bravo realm!
+✔ Finished Importing all other AM config entities!
+1 of 149 items failed:
+  - Error Importing Services: The request body must include 'bindPassword'.
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --type forgeops": should prevent deletion when configuration import fails. 2`] = `1`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --dry-run --type forgeops": should identify configuration entities to delete without modifying the tenant. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --dry-run --type forgeops": should identify configuration entities to delete without modifying the tenant. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Dry run: Deleting root realm agent group: GroupAgentTest
+Dry run: Deleting root realm theme: 6dd40432-f4cf-42ff-ba1e-98256bbfd9b5
+Dry run: Deleting root realm script: 84be5d1e-a52c-409d-86eb-b9d9ebbe804a
+Total configuration entities to be deleted: 3
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --dry-run --type forgeops": should identify no configuration entities to delete. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --dry-run --type forgeops": should identify no configuration entities to delete. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 1 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 3 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 8 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Total configuration entities to be deleted: 0
+No configuration to delete.
+"
+`;
+
 exports[`frodo config import Forgeops "frodo config import --all --static --dynamic --file test/e2e/exports/all/forgeops/all.forgeops.json": should import both static and dynamic configurations and report that the DataStoreService needs a bindPassword. 1`] = `
 "Error Importing Services
   Error importing services
@@ -244,3 +742,286 @@ exports[`frodo config import Forgeops "frodo config import --all --static --file
 `;
 
 exports[`frodo config import Forgeops "frodo config import --all --static --file test/e2e/exports/all/forgeops/all.forgeops.json": should import only static configurations and report that the DataStoreService needs a bindPassword. 2`] = `1`;
+
+exports[`frodo config import Forgeops "frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --compare-delete --allow-failures --type forgeops": should import configuration from separate files and delete entities not present locally. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --compare-delete --allow-failures --type forgeops": should import configuration from separate files and delete entities not present locally. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Error importing idm config entity provisioner.openicf/csv
+  Error updating config entity provisioner.openicf/csv
+    Network error:
+      URL: https://nightly.gcp.forgeops.com/openidm/config/provisioner.openicf/csv
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: No meta-data provider available yet to create and encrypt configuration for provisioner.openicf/csv, retry later.
+Error Importing Services
+  Error importing services
+    Error putting global full service configs
+      Error putting global full service config DataStoreService
+        Error putting descendent 'application-store' of service 'DataStoreService'
+          Network error:
+            URL: https://nightly.gcp.forgeops.com/am/json/global-config/services/DataStoreService/config/application-store
+            Status: 400
+            Code: ERR_BAD_REQUEST
+            Reason: Bad Request
+            Message: The request body must include 'bindPassword'.
+✔ Finished Importing Everything to global!
+✔ Resolved all / realm dependencies.
+• Finished importing / realm journeys
+✔ Finished Importing Everything to root realm!
+✔ Resolved all alpha realm dependencies.
+• Finished importing alpha realm journeys
+✔ Finished Importing Everything to root-alpha realm!
+✔ Resolved all bravo realm dependencies.
+• Finished importing bravo realm journeys
+✔ Finished Importing Everything to root-bravo realm!
+✔ Finished Importing all other AM config entities!
+Deleted root realm journey: InnerTest
+Deleted root realm OAuth2 client: testapp
+Deleted root realm agent: frodo-test-ig-agent
+Deleted root realm agent: frodo-test-ig-agent2
+Deleted root realm agent: frodo-test-java-agent
+Deleted root realm agent: frodo-test-java-agent2
+Deleted root realm agent: frodo-test-web-agent
+Deleted root realm agent: frodo-test-web-agent2
+Deleted root realm agent: my-policy-agent
+Deleted root realm agent: sharedTestApp
+Deleted root realm agent: test
+Deleted root realm agent: test software publisher
+Deleted root realm agent: web-agent-test
+Deleted root realm theme: 54a560a1-f02b-4a01-9906-2db258c7515a
+Deleted root realm theme: 31126921-feb3-493e-9eb2-a3a46262e3b5
+Deleted root realm theme: c2d06297-646e-41f3-afff-cb7872c46bc1
+Deleted root realm script: 84be5d1e-a52c-409d-86eb-b9d9ebbe804a
+Deleted root-alpha realm service: email
+Deleted root-alpha realm service: oauth-oidc
+Deleted root-alpha realm service: pingOneWorkerService
+Deleted root-alpha realm service: IdentityAssertionService
+Deleted root-alpha realm service: httpclient
+Error deleting alpha realm policy set testAlphaPolicySet
+  Network error:
+    URL: https://nightly.gcp.forgeops.com/am/json/realms/root/realms/alpha/applications/testAlphaPolicySet
+    Status: 409
+    Code: ERR_BAD_REQUEST
+    Reason: Conflict
+    Message: Application cannot be altered because policies exist within the Application. Remove all policies from the  Application before attempting to delete the Application.
+Error deleting alpha realm resource type f42519db-f43c-4325-b8d4-04a631ff46cb
+  Network error:
+    URL: https://nightly.gcp.forgeops.com/am/json/realms/root/realms/alpha/resourcetypes/f42519db-f43c-4325-b8d4-04a631ff46cb
+    Status: 409
+    Code: ERR_BAD_REQUEST
+    Reason: Conflict
+    Message: Unable to remove resource type f42519db-f43c-4325-b8d4-04a631ff46cb because it is referenced in the policy model.
+Deleted root-alpha realm resource type: 88e74fda-3e8b-47b3-b50d-22a456c9bab1
+Deleted root-bravo realm service: email
+Deleted root-bravo realm service: oauth-oidc
+Deleted root-bravo realm service: pingOneWorkerService
+Deleted root-bravo realm service: IdentityAssertionService
+Deleted root-bravo realm service: httpclient
+Error deleting bravo realm policy set testBravoPolicySet
+  Network error:
+    URL: https://nightly.gcp.forgeops.com/am/json/realms/root/realms/bravo/applications/testBravoPolicySet
+    Status: 409
+    Code: ERR_BAD_REQUEST
+    Reason: Conflict
+    Message: Application cannot be altered because policies exist within the Application. Remove all policies from the  Application before attempting to delete the Application.
+Error deleting bravo realm resource type f42519db-f43c-4325-b8d4-04a631ff46cb
+  Network error:
+    URL: https://nightly.gcp.forgeops.com/am/json/realms/root/realms/bravo/resourcetypes/f42519db-f43c-4325-b8d4-04a631ff46cb
+    Status: 409
+    Code: ERR_BAD_REQUEST
+    Reason: Conflict
+    Message: Unable to remove resource type f42519db-f43c-4325-b8d4-04a631ff46cb because it is referenced in the policy model.
+Error deleting bravo realm resource type 88e74fda-3e8b-47b3-b50d-22a456c9bab1
+  Network error:
+    URL: https://nightly.gcp.forgeops.com/am/json/realms/root/realms/bravo/resourcetypes/88e74fda-3e8b-47b3-b50d-22a456c9bab1
+    Status: 409
+    Code: ERR_BAD_REQUEST
+    Reason: Conflict
+    Message: Unable to remove resource type 88e74fda-3e8b-47b3-b50d-22a456c9bab1 because it is referenced in the policy model.
+Deleted Global IDM configuration entity: alphaOrgPrivileges
+Deleted Global IDM configuration entity: bravoOrgPrivileges
+Deleted Global IDM configuration entity: endpoint/joshTest
+Deleted Global IDM configuration entity: endpoint/joshTestCustomNodes
+Deleted Global IDM configuration entity: endpoint/joshTestEndpoints
+Deleted Global IDM configuration entity: endpoint/joshTestSchedules
+Deleted Global IDM configuration entity: external.email
+Deleted Global IDM configuration entity: fieldPolicy/user
+Total configuration entities deleted: 36
+7 of 166 items failed:
+  - Error importing idm config entity provisioner.openicf/csv: No meta-data provider available yet to create and encrypt configuration for provisioner.openicf/csv, retry later.
+  - Error Importing Services: The request body must include 'bindPassword'.
+  - root-alpha realm policy set: testAlphaPolicySet: Error deleting alpha realm policy set testAlphaPolicySet
+  - root-alpha realm resource type: f42519db-f43c-4325-b8d4-04a631ff46cb: Error deleting alpha realm resource type f42519db-f43c-4325-b8d4-04a631ff46cb
+  - root-bravo realm policy set: testBravoPolicySet: Error deleting bravo realm policy set testBravoPolicySet
+  - root-bravo realm resource type: f42519db-f43c-4325-b8d4-04a631ff46cb: Error deleting bravo realm resource type f42519db-f43c-4325-b8d4-04a631ff46cb
+  - root-bravo realm resource type: 88e74fda-3e8b-47b3-b50d-22a456c9bab1: Error deleting bravo realm resource type 88e74fda-3e8b-47b3-b50d-22a456c9bab1
+The exit code stays 0 because --allow-failures was given.
+"
+`;
+
+exports[`frodo config import Forgeops "frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --dry-run --type forgeops": should identify configuration entities to delete from separate files without modifying the tenant. 1`] = `""`;
+
+exports[`frodo config import Forgeops "frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --dry-run --type forgeops": should identify configuration entities to delete from separate files without modifying the tenant. 2`] = `
+"• Exported 12 am config entities.
+• 6 mappings exported.
+Error exporting default server properties from url 'https://nightly.gcp.forgeops.com/am/json/global-config/servers/server-default/properties/directoryConfiguration': Request failed with status code 404
+• Exported 1 servers.
+• Exported 1 / realm agents.
+• Exported 6 email templates.
+• Exported 71 config entities.
+• Exported 1 internal roles
+• Exported 7 custom nodes.
+• Exported 3 realms.
+✔ Exported 25 scriptTypes.
+• Exported 3 secret stores.
+• Exported 49 global services.
+• Exported 1 sites.
+• Exported 4 / realm SAML2 providers.
+• Exported 2 / realm circles of trust.
+• Exported 2 / realm agent groups.
+• Exported 12 / realm agents.
+• Exported 11 / realm OAuth2 clients.
+• 2 / realm providers exported.
+• Exported 11 / realm journeys.
+• Exported 0 / realm applications
+• Exported 2 / realm policies.
+• Exported 3 / realm policy sets.
+• Exported 4 / realm resource types.
+• Exported / realm 4 scripts.
+• Exported 0 secret stores.
+• Exported 35 / realm services.
+• Exported 9 / realm themes.
+• Exported 4 alpha realm SAML2 providers.
+• Exported 2 alpha realm circles of trust.
+• Exported 1 alpha realm agent groups.
+• Exported 11 alpha realm agents.
+• Exported 1 alpha realm OAuth2 clients.
+• 0 alpha realm providers exported.
+• Exported 10 alpha realm journeys.
+• Exported 0 alpha realm applications
+• Exported 2 alpha realm policies.
+• Exported 2 alpha realm policy sets.
+• Exported 4 alpha realm resource types.
+• Exported alpha realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 alpha realm services.
+• Exported 0 alpha realm themes.
+• Exported 4 bravo realm SAML2 providers.
+• Exported 2 bravo realm circles of trust.
+• Exported 0 bravo realm agent groups.
+• Exported 8 bravo realm agents.
+• Exported 1 bravo realm OAuth2 clients.
+• 0 bravo realm providers exported.
+• Exported 10 bravo realm journeys.
+• Exported 0 bravo realm applications
+• Exported 1 bravo realm policies.
+• Exported 2 bravo realm policy sets.
+• Exported 4 bravo realm resource types.
+• Exported bravo realm 0 scripts.
+• Exported 0 secret stores.
+• Exported 11 bravo realm services.
+• Exported 0 bravo realm themes.
+Dry run: Deleting root realm journey: InnerTest
+Dry run: Deleting root realm OAuth2 client: testapp
+Dry run: Deleting root realm agent: frodo-test-ig-agent
+Dry run: Deleting root realm agent: frodo-test-ig-agent2
+Dry run: Deleting root realm agent: frodo-test-java-agent
+Dry run: Deleting root realm agent: frodo-test-java-agent2
+Dry run: Deleting root realm agent: frodo-test-web-agent
+Dry run: Deleting root realm agent: frodo-test-web-agent2
+Dry run: Deleting root realm agent: my-policy-agent
+Dry run: Deleting root realm agent: sharedTestApp
+Dry run: Deleting root realm agent: test
+Dry run: Deleting root realm agent: test software publisher
+Dry run: Deleting root realm agent: web-agent-test
+Dry run: Deleting root realm theme: 54a560a1-f02b-4a01-9906-2db258c7515a
+Dry run: Deleting root realm theme: 31126921-feb3-493e-9eb2-a3a46262e3b5
+Dry run: Deleting root realm theme: c2d06297-646e-41f3-afff-cb7872c46bc1
+Dry run: Deleting root realm script: 84be5d1e-a52c-409d-86eb-b9d9ebbe804a
+Dry run: Deleting root-alpha realm service: email
+Dry run: Deleting root-alpha realm service: oauth-oidc
+Dry run: Deleting root-alpha realm service: pingOneWorkerService
+Dry run: Deleting root-alpha realm service: IdentityAssertionService
+Dry run: Deleting root-alpha realm service: httpclient
+Dry run: Deleting root-alpha realm policy set: testAlphaPolicySet
+Dry run: Deleting root-alpha realm resource type: f42519db-f43c-4325-b8d4-04a631ff46cb
+Dry run: Deleting root-alpha realm resource type: 88e74fda-3e8b-47b3-b50d-22a456c9bab1
+Dry run: Deleting root-bravo realm service: email
+Dry run: Deleting root-bravo realm service: oauth-oidc
+Dry run: Deleting root-bravo realm service: pingOneWorkerService
+Dry run: Deleting root-bravo realm service: IdentityAssertionService
+Dry run: Deleting root-bravo realm service: httpclient
+Dry run: Deleting root-bravo realm policy set: testBravoPolicySet
+Dry run: Deleting root-bravo realm resource type: f42519db-f43c-4325-b8d4-04a631ff46cb
+Dry run: Deleting root-bravo realm resource type: 88e74fda-3e8b-47b3-b50d-22a456c9bab1
+Dry run: Deleting Global IDM configuration entity: alphaOrgPrivileges
+Dry run: Deleting Global IDM configuration entity: bravoOrgPrivileges
+Dry run: Deleting Global IDM configuration entity: endpoint/joshTest
+Dry run: Deleting Global IDM configuration entity: endpoint/joshTestCustomNodes
+Dry run: Deleting Global IDM configuration entity: endpoint/joshTestEndpoints
+Dry run: Deleting Global IDM configuration entity: endpoint/joshTestSchedules
+Dry run: Deleting Global IDM configuration entity: external.email
+Dry run: Deleting Global IDM configuration entity: fieldPolicy/user
+Total configuration entities to be deleted: 41
+"
+`;
