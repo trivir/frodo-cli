@@ -42,6 +42,39 @@ import { extractCustomNodeScriptsToFiles } from './NodeOps';
 import { extractScriptsToFiles } from './ScriptOps';
 import { extractThemeHTMLToFiles } from './ThemeOps';
 
+const { deleteScript } = frodo.script;
+const { deleteTheme } = frodo.theme;
+const { deleteOAuth2Client } = frodo.oauth2oidc.client;
+const { deletePolicy } = frodo.authz.policy;
+const { deletePolicySet } = frodo.authz.policySet;
+const { deleteResourceType } = frodo.authz.resourceType;
+const { deleteJourney } = frodo.authn.journey;
+const { deleteApplication } = frodo.app;
+const { deleteSocialIdentityProvider } = frodo.oauth2oidc.external;
+const { deleteSaml2Provider } = frodo.saml2.entityProvider;
+const { deleteCircleOfTrust } = frodo.saml2.circlesOfTrust;
+const { deleteCIMDProfile } = frodo.oauth2oidc.cimd;
+const { deleteOAuth2TrustedJwtIssuer } = frodo.oauth2oidc.issuer;
+const { deleteAgent, deleteAgentGroup } = frodo.agent;
+const { deleteSecretStore } = frodo.secretStore;
+const { deleteFullService } = frodo.service;
+const { deleteInternalRole } = frodo.role;
+const { deleteMapping } = frodo.idm.mapping;
+const { deleteEmailTemplate } = frodo.email.template;
+const { deleteConfigEntity } = frodo.idm.config;
+const { deleteCustomNode } = frodo.authn.node;
+const { deleteVariable } = frodo.cloud.variable;
+const { deleteSecret } = frodo.cloud.secret;
+const { deleteTelemetry } = frodo.cloud.telemetry;
+const { deleteScope } = frodo.cloud.iga.scope;
+const { deleteEvent } = frodo.cloud.iga.event;
+const { deleteWorkflow } = frodo.cloud.iga.workflow;
+const { deleteCertificationTemplate } = frodo.cloud.iga.certificationTemplate;
+const { deleteRequestForm } = frodo.cloud.iga.requestForm;
+const { deleteRequestType } = frodo.cloud.iga.requestType;
+const { deleteGlossarySchema } = frodo.cloud.iga.glossary;
+const { deleteRealm } = frodo.realm;
+
 const {
   getTypedFilename,
   saveJsonToFile,
@@ -426,6 +459,10 @@ export function exportItem(
  * @param {string} file The file path
  * @param {FullImportOptions} options import options
  * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
+ * @param {boolean} backup true to save a backup before importing. Default: true
+ * @param {string} backupFile The backup file path. Default: BACKUP.config.json
+ * @param {boolean} compareDelete true to delete configuration not present in the import. Default: false
+ * @param {boolean} dryRun true to display planned deletions without making changes. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importEverythingFromFile(
@@ -442,19 +479,84 @@ export async function importEverythingFromFile(
     includeDynamic: true,
     source: '',
   },
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  backup: boolean = true,
+  backupFile: string = 'BACKUP.config.json',
+  compareDelete: boolean = false,
+  dryRun: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'item', allowFailures });
   try {
     const data = await getFullExportConfig(file);
-    const importedEntities = await importFullConfiguration(
-      data,
-      options,
-      run.resultCallbackSkippingBuiltInRoles()
-    );
-    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
-    if (!importedEntities.length) {
-      printMessage('No configuration was imported.', 'warn');
+    let deploymentConfig: FullExportInterface;
+    if ((backup && !dryRun) || compareDelete || dryRun) {
+      deploymentConfig = await exportFullConfiguration(
+        {
+          useStringArrays: true,
+          noDecode: false,
+          coords: true,
+          includeDefault: options.includeDefault,
+          includeActiveValues: true,
+          includeReadOnly: false,
+          onlyCustom: options.onlyCustom,
+          onlyRealm: false,
+          onlyGlobal: false,
+          includeStatic: options.includeStatic,
+          includeDynamic: options.includeDynamic,
+        },
+        run.resultCallback()
+      );
+      if (run.hasFailures) {
+        run.finish();
+        return false;
+      }
+    }
+    if (backup && !dryRun) {
+      const saved = await run.run(backupFile, () =>
+        saveJsonToFile(
+          deploymentConfig,
+          getFilePath(backupFile, true),
+          true,
+          false,
+          true
+        )
+      );
+      if (!saved) {
+        run.finish();
+        return false;
+      }
+    }
+    if (!dryRun) {
+      const importedEntities = await importFullConfiguration(
+        data,
+        options,
+        run.resultCallbackSkippingBuiltInRoles()
+      );
+      printSkippedBuiltInRoles(run.skippedBuiltInRoles);
+      if (!importedEntities.length) {
+        printMessage('No configuration was imported.', 'warn');
+      }
+    }
+    if (compareDelete || dryRun) {
+      if (run.hasFailures && !allowFailures) {
+        run.finish();
+        return false;
+      }
+      const deletedEntities = await compareAndDelete(
+        data,
+        deploymentConfig,
+        options,
+        run,
+        dryRun
+      );
+      if (!deletedEntities.length) {
+        printMessage(
+          dryRun
+            ? 'No configuration to delete.'
+            : 'No configuration was deleted.',
+          'warn'
+        );
+      }
     }
     return run.finish();
   } catch (error) {
@@ -476,6 +578,10 @@ export async function importEverythingFromFile(
  * command whatever `--allow-failures` says.
  * @param {FullImportOptions} options import options
  * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
+ * @param {boolean} backup true to save a backup before importing. Default: true
+ * @param {string} backupFile The backup file path. Default: BACKUP.config.json
+ * @param {boolean} compareDelete true to delete configuration not present in the import. Default: false
+ * @param {boolean} dryRun true to display planned deletions without making changes. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function importEverythingFromFiles(
@@ -491,19 +597,84 @@ export async function importEverythingFromFiles(
     includeDynamic: true,
     source: '',
   },
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  backup: boolean = true,
+  backupFile: string = 'BACKUP.config.json',
+  compareDelete: boolean = false,
+  dryRun: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'item', allowFailures });
   try {
     const data = await getFullExportConfigFromDirectory(getWorkingDirectory());
-    const importedEntities = await importFullConfiguration(
-      data,
-      options,
-      run.resultCallbackSkippingBuiltInRoles()
-    );
-    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
-    if (!importedEntities.length) {
-      printMessage('No configuration was imported.', 'warn');
+    let deploymentConfig: FullExportInterface;
+    if ((backup && !dryRun) || compareDelete || dryRun) {
+      deploymentConfig = await exportFullConfiguration(
+        {
+          useStringArrays: true,
+          noDecode: false,
+          coords: true,
+          includeDefault: options.includeDefault,
+          includeActiveValues: true,
+          includeReadOnly: false,
+          onlyCustom: options.onlyCustom,
+          onlyRealm: false,
+          onlyGlobal: false,
+          includeStatic: options.includeStatic,
+          includeDynamic: options.includeDynamic,
+        },
+        run.resultCallback()
+      );
+      if (run.hasFailures) {
+        run.finish();
+        return false;
+      }
+    }
+    if (backup && !dryRun) {
+      const saved = await run.run(backupFile, () =>
+        saveJsonToFile(
+          deploymentConfig,
+          getFilePath(backupFile, true),
+          true,
+          false,
+          true
+        )
+      );
+      if (!saved) {
+        run.finish();
+        return false;
+      }
+    }
+    if (!dryRun) {
+      const importedEntities = await importFullConfiguration(
+        data,
+        options,
+        run.resultCallbackSkippingBuiltInRoles()
+      );
+      printSkippedBuiltInRoles(run.skippedBuiltInRoles);
+      if (!importedEntities.length) {
+        printMessage('No configuration was imported.', 'warn');
+      }
+    }
+    if (compareDelete || dryRun) {
+      if (run.hasFailures && !allowFailures) {
+        run.finish();
+        return false;
+      }
+      const deletedEntities = await compareAndDelete(
+        data,
+        deploymentConfig,
+        options,
+        run,
+        dryRun
+      );
+      if (!deletedEntities.length) {
+        printMessage(
+          dryRun
+            ? 'No configuration to delete.'
+            : 'No configuration was deleted.',
+          'warn'
+        );
+      }
     }
     return run.finish();
   } catch (error) {
@@ -514,6 +685,614 @@ export async function importEverythingFromFiles(
     if (run.hasFailures) run.finish();
   }
   return false;
+}
+
+/**
+ * Compare local and deployment configuration and delete entities
+ * that are not present in the local configuration.
+ * @param {FullExportInterface} localConfig local configuration
+ * @param {FullExportInterface} deploymentConfig deployment configuration
+ * @param {FullImportOptions} options delete options
+ * @param {OperationRun} run operation result tracking
+ * @param {boolean} dryRun true to display planned deletions without deleting
+ * @returns {Promise<IdObjectSkeletonInterface[]>} configurations that got deleted
+ */
+async function compareAndDelete(
+  localConfig: FullExportInterface,
+  deploymentConfig: FullExportInterface,
+  options: FullImportOptions,
+  run: OperationRun,
+  dryRun: boolean = false
+): Promise<IdObjectSkeletonInterface[]> {
+  const includeStatic = options.includeStatic !== false;
+  const includeDynamic = options.includeDynamic !== false;
+
+  const deletedEntities: IdObjectSkeletonInterface[] = [];
+
+  for (const [realm, deploymentRealm] of Object.entries(
+    deploymentConfig.realm
+  )) {
+    const localRealm = localConfig.realm[realm];
+    if (!localRealm) {
+      continue;
+    }
+
+    // Compare and delete realm configuration.
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.cimdProfile,
+        deploymentRealm.cimdProfile,
+        `${realm} realm CIMD profile`,
+        (id) => deleteCIMDProfile(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeStatic,
+        localRealm.service,
+        deploymentRealm.service,
+        `${realm} realm service`,
+        (id) => deleteFullService(id, false),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeStatic,
+        localRealm.trees,
+        deploymentRealm.trees,
+        `${realm} realm journey`,
+        // using deep true for now, could change in future.
+        (id) =>
+          deleteJourney(id, {
+            deep: true,
+            verbose: false,
+            progress: false,
+          }),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.policy,
+        deploymentRealm.policy,
+        `${realm} realm policy`,
+        (_id, policy) => deletePolicy(policy._id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.policyset,
+        deploymentRealm.policyset,
+        `${realm} realm policy set`,
+        (_id, policySet) => deletePolicySet(policySet.name),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.managedApplication,
+        deploymentRealm.managedApplication,
+        `${realm} realm managed application`,
+        // using deep = false for now, could change in future
+        (_id, application) => deleteApplication(application._id, false),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.trustedJwtIssuer,
+        deploymentRealm.trustedJwtIssuer,
+        `${realm} realm trusted JWT issuer`,
+        (id) => deleteOAuth2TrustedJwtIssuer(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.application,
+        deploymentRealm.application,
+        `${realm} realm OAuth2 client`,
+        (_id, client) => deleteOAuth2Client(client._id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeStatic,
+        localRealm.idp,
+        deploymentRealm.idp,
+        `${realm} realm social identity provider`,
+        (id) => deleteSocialIdentityProvider(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.saml?.hosted,
+        deploymentRealm.saml?.hosted,
+        `${realm} realm hosted SAML2 provider`,
+        (id) => deleteSaml2Provider(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.saml?.remote,
+        deploymentRealm.saml?.remote,
+        `${realm} realm remote SAML2 provider`,
+        (id) => deleteSaml2Provider(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.saml?.cot,
+        deploymentRealm.saml?.cot,
+        `${realm} realm circle of trust`,
+        (_id, cot) => deleteCircleOfTrust(cot._id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.resourcetype,
+        deploymentRealm.resourcetype,
+        `${realm} realm resource type`,
+        (_id, resourceType) => deleteResourceType(resourceType.uuid),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.agent,
+        deploymentRealm.agent,
+        `${realm} realm agent`,
+        (_id, agent) => deleteAgent(agent._id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localRealm.agentGroup,
+        deploymentRealm.agentGroup,
+        `${realm} realm agent group`,
+        (id) => deleteAgentGroup(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeStatic,
+        localRealm.secretstore,
+        deploymentRealm.secretstore,
+        `${realm} realm secret store`,
+        (_id, secretStore) =>
+          deleteSecretStore(secretStore._id, secretStore._type._id, false),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeStatic,
+        localRealm.theme,
+        deploymentRealm.theme,
+        `${realm} realm theme`,
+        (_id, theme) => deleteTheme(theme._id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeStatic,
+        localRealm.script,
+        deploymentRealm.script,
+        `${realm} realm script`,
+        (id) => deleteScript(id),
+        run,
+        dryRun,
+        realm
+      ))
+    );
+  }
+
+  // Compare and delete global configuration.
+  const localGlobal = localConfig.global;
+  const deploymentGlobal = deploymentConfig.global;
+
+  for (const category of ['otlp', 'splunk'] as const) {
+    const localExporters = localGlobal.telemetry?.[category];
+    const deploymentExporters = deploymentGlobal.telemetry?.[category];
+
+    deletedEntities.push(
+      ...(await compareAndDeleteEntity(
+        includeDynamic,
+        localExporters
+          ? Object.fromEntries(
+              localExporters.map((exporter) => [exporter.id, exporter])
+            )
+          : undefined,
+        deploymentExporters
+          ? Object.fromEntries(
+              deploymentExporters.map((exporter) => [exporter.id, exporter])
+            )
+          : undefined,
+        `Global ${category} telemetry exporter`,
+        async (id) => {
+          if (!id) {
+            throw new FrodoError('Missing telemetry exporter ID.');
+          }
+
+          const deleted = await deleteTelemetry(id, category);
+
+          if (!deleted.length) {
+            throw new FrodoError(`Telemetry exporter '${id}' was not deleted.`);
+          }
+        },
+        run,
+        dryRun
+      ))
+    );
+  }
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.scope,
+      deploymentGlobal.scope,
+      'Global IGA scope',
+      (id) => deleteScope(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.event,
+      deploymentGlobal.event,
+      'Global IGA event',
+      (id) => deleteEvent(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.workflow,
+      deploymentGlobal.workflow,
+      'Global IGA workflow',
+      (id) => deleteWorkflow(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.certificationTemplate,
+      deploymentGlobal.certificationTemplate,
+      'Global IGA certification template',
+      (id) => deleteCertificationTemplate(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.requestForm,
+      deploymentGlobal.requestForm,
+      'Global IGA request form',
+      (id) => deleteRequestForm(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.requestType,
+      deploymentGlobal.requestType,
+      'Global IGA request type',
+      (id) => deleteRequestType(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.internalRole,
+      deploymentGlobal.internalRole,
+      'Global internal role',
+      (_id, role) => deleteInternalRole(role._id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.service,
+      deploymentGlobal.service,
+      'Global service',
+      (id) => deleteFullService(id, true),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.mapping,
+      deploymentGlobal.mapping,
+      'Global IDM mapping',
+      (_id, mapping) => deleteMapping(mapping._id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.sync?.mappings
+        ? Object.fromEntries(
+            localGlobal.sync.mappings
+              .filter((mapping) => mapping?.name)
+              .map((mapping) => [`sync/${mapping.name}`, mapping])
+          )
+        : undefined,
+      deploymentGlobal.sync?.mappings
+        ? Object.fromEntries(
+            deploymentGlobal.sync.mappings
+              .filter((mapping) => mapping?.name)
+              .map((mapping) => [`sync/${mapping.name}`, mapping])
+          )
+        : undefined,
+      'Global IDM synchronization mapping',
+      (id) => deleteMapping(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.emailTemplate,
+      deploymentGlobal.emailTemplate,
+      'Global email template',
+      (id) => deleteEmailTemplate(id.replace(/^emailTemplate\//, '')),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.glossarySchema,
+      deploymentGlobal.glossarySchema,
+      'Global IGA glossary schema',
+      (id) => deleteGlossarySchema(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.idm,
+      deploymentGlobal.idm,
+      'Global IDM configuration entity',
+      (_id, entity) => deleteConfigEntity(entity._id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.variable,
+      deploymentGlobal.variable,
+      'Global ESV variable',
+      (id) => deleteVariable(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeDynamic,
+      localGlobal.secret,
+      deploymentGlobal.secret,
+      'Global ESV secret',
+      (id) => deleteSecret(id),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.secretstore,
+      deploymentGlobal.secretstore,
+      'Global secret store',
+      (_id, secretStore) =>
+        deleteSecretStore(secretStore._id, secretStore._type._id, true),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.nodeTypes,
+      deploymentGlobal.nodeTypes,
+      'Global custom node',
+      (_id, node) => deleteCustomNode(node._id.replace(/-1$/, '')),
+      run,
+      dryRun
+    ))
+  );
+
+  deletedEntities.push(
+    ...(await compareAndDeleteEntity(
+      includeStatic,
+      localGlobal.realm,
+      deploymentGlobal.realm,
+      'Global realm',
+      (_id, realm) => deleteRealm(realm._id),
+      run,
+      dryRun
+    ))
+  );
+
+  printMessage(
+    `Total configuration entities ${dryRun ? 'to be deleted' : 'deleted'}: ${deletedEntities.length}`
+  );
+
+  return deletedEntities;
+}
+
+// Compare and delete configuration entities that are not present locally,
+// while collecting deleted entities or planned deletions for reference.
+async function compareAndDeleteEntity<T extends object>(
+  enabled: boolean,
+  localEntities: Record<string, T> | undefined,
+  deploymentEntities: Record<string, T> | undefined,
+  type: string,
+  deleteEntity: (id: string, entity: T) => Promise<unknown>,
+  run: OperationRun,
+  dryRun: boolean = false,
+  realm?: string
+): Promise<IdObjectSkeletonInterface[]> {
+  const deletedEntities: IdObjectSkeletonInterface[] = [];
+
+  // Skip disabled or missing configuration sections.
+  if (!enabled || !localEntities || !deploymentEntities) {
+    return deletedEntities;
+  }
+
+  // Identify deployment entities that do not exist locally.
+  for (const [id, entity] of Object.entries(deploymentEntities)) {
+    if (Object.prototype.hasOwnProperty.call(localEntities, id)) {
+      continue;
+    }
+
+    // Display and record planned deletions.
+    if (dryRun) {
+      printMessage(`Dry run: Deleting ${type}: ${id}`);
+      const deletedEntity: IdObjectSkeletonInterface = {};
+      Object.assign(deletedEntity, entity);
+      deletedEntities.push(deletedEntity);
+      continue;
+    }
+
+    // Delete missing entities.
+    const success = await run.run(`${type}: ${id}`, async () => {
+      const currentRealm = state.getRealm();
+      try {
+        if (realm !== undefined) {
+          state.setRealm(getRealmUsingExportFormat(realm));
+        }
+
+        await deleteEntity(id, entity);
+      } finally {
+        state.setRealm(currentRealm);
+      }
+    });
+
+    // Record successfully deleted entities.
+    if (success) {
+      printMessage(`Deleted ${type}: ${id}`);
+      const deletedEntity: IdObjectSkeletonInterface = {};
+      Object.assign(deletedEntity, entity);
+      deletedEntities.push(deletedEntity);
+    }
+  }
+
+  return deletedEntities;
 }
 
 /**

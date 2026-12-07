@@ -100,6 +100,30 @@ export default function setup() {
         'Import only dynamic configuration: everything that is not static, which is what an environment promotion does not carry (OAuth2 clients, agents, CIMD profiles, policies, SAML providers, ESVs and the like). With --static it imports both, which is also what happens without either.'
       )
     )
+    .addOption(
+      new Option(
+        '--no-backup',
+        'Do not save a backup of the current deployment configuration before importing. Only applies to -a or -A.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--compare-delete',
+        'Delete configuration from the current deployment that does not exist in the imported configuration. Only applies to -a or -A.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--dry-run',
+        'Display configuration that would be deleted without making any changes to the current deployment. Only applies to -a or -A.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--backup-file <file>',
+        'Specify the backup file name. Default: BACKUP.config.json.'
+      )
+    )
     .addHelpText(
       'after',
       c.positive(`How Frodo handles secrets:\n`) +
@@ -192,6 +216,18 @@ export default function setup() {
           process.exitCode = 1;
           program.help();
         }
+        // Require a full configuration import for comparison
+        else if (
+          (options.compareDelete || options.dryRun || options.backupFile) &&
+          !(options.all || options.allSeparate)
+        ) {
+          printMessage(
+            '--compare-delete and --dry-run require -a or -A',
+            'error'
+          );
+          process.exitCode = 1;
+          program.help();
+        }
         // a failed login has printed its reason: that is the whole answer
         else if (!(await getTokens())) {
           process.exitCode = 1;
@@ -199,10 +235,14 @@ export default function setup() {
         // --all -a
         else if (options.all) {
           verboseMessage('Importing everything from a single file...');
-          const outcome = await importEverythingFromFile(
+          const outcome = await await importEverythingFromFile(
             options.file,
             importOptions,
-            options.allowFailures
+            options.allowFailures,
+            options.backup,
+            options.backupFile,
+            options.compareDelete,
+            options.dryRun
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -211,7 +251,11 @@ export default function setup() {
           verboseMessage('Importing everything from separate files...');
           const outcome = await importEverythingFromFiles(
             importOptions,
-            options.allowFailures
+            options.allowFailures,
+            options.backup,
+            options.backupFile,
+            options.compareDelete,
+            options.dryRun
           );
           if (!outcome) process.exitCode = 1;
         }
