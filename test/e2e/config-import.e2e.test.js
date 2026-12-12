@@ -59,6 +59,15 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=http://openam-frodo-dev.classic.co
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_all_static_file_type frodo config import --all --static --file test/e2e/exports/all/forgeops/all.forgeops.json --type forgeops
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_all_dynamic_file_type frodo config import --all --dynamic --file test/e2e/exports/all/forgeops/all.forgeops.json --type forgeops
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am FRODO_TEST_NAME=0_all_static_dynamic_file_type frodo config import --all --static --dynamic --file test/e2e/exports/all/forgeops/all.forgeops.json --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_dry-run_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --dry-run --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all-separate_directory_dry-run_type frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --dry-run --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_compare-delete_allow-failures_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --allow-failures --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_compare-delete_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all-separate_directory_compare-delete_allow-failures_type frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --compare-delete --allow-failures --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_compare-delete_dry-run_dynamic_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --dry-run --dynamic --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_compare-delete_dry-run_static_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --dry-run --static --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_dry-run_no-differences_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --dry-run --type forgeops
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_MOCK_HOSTS=https://platform.dev.trivir.com FRODO_HOST=https://platform.dev.trivir.com/am FRODO_TEST_NAME=0_all_file_compare-delete_no-backup_allow-failures_type frodo config import --all --file test/e2e/exports/all/forgeops/all.forgeops.json --compare-delete --no-backup --allow-failures --type forgeops
 */
 import {
   getEnv,
@@ -111,7 +120,7 @@ describe('frodo config import', () => {
     // throws the code OPERATION_NOT_AVAILABLE and the import skips it: the empty list that frodo-lib 5.0.0-65 returned was
     // counted as one item, so the summary says 61 items where it said 62. The count in the snapshot was edited by hand.
     test(`"frodo config import -adf ${allCloudFullImportExport} --no-validate" Import everything from "${allCloudFullImportFileName}", including default scripts.`, async () => {
-      const CMD = `frodo config import -adf ${allCloudFullImportExport} --no-validate`;
+      const CMD = `frodo config import -adf ${allCloudFullImportExport} --no-validate --no-backup`;
       const testEnv = {
         ...cloudEnv,
         env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_adf' },
@@ -121,13 +130,13 @@ describe('frodo config import', () => {
 
     // TODO: Fix test. Unable get test passing consistently, even after recording mocks (probably due to the re-uuid stuff). Skip for the meantime
     test.skip(`"frodo config import --all --clean --re-uuid-scripts --re-uuid-journeys --file ${allCloudExport} --no-validate" Import everything from "${allCloudFileName}". Clean old services, and re-uuid journeys and scripts.`, async () => {
-      const CMD = `frodo config import --all --clean --re-uuid-scripts --re-uuid-journeys --file ${allCloudExport} --no-validate`;
+      const CMD = `frodo config import --all --clean --re-uuid-scripts --re-uuid-journeys --file ${allCloudExport} --no-validate --no-backup`;
       await testSuccess(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_all_clean_re-uuid-scripts_re-uuid-journeys_file_no-validate' } });
     });
 
     // TODO: Fix test. Unable get test passing consistently, even after recording mocks (probably due to the re-uuid stuff). Skip for the meantime
     test.skip(`"frodo config import --all-separate --clean --re-uuid-scripts --re-uuid-journeys --directory ${allSeparateCloudDirectory} --no-validate" Import everything from directory "${allSeparateCloudDirectory}". Clean old services, and re-uuid journeys and scripts.`, async () => {
-      const CMD = `frodo config import --all-separate --clean --re-uuid-scripts --re-uuid-journeys --directory ${allSeparateCloudDirectory} --no-validate`;
+      const CMD = `frodo config import --all-separate --clean --re-uuid-scripts --re-uuid-journeys --directory ${allSeparateCloudDirectory} --no-validate --no-backup`;
       await testSuccess(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_all-separate_clean_re-uuid-scripts_re-uuid-journeys_directory_no-validate' } });
     });
 
@@ -145,7 +154,7 @@ describe('frodo config import', () => {
     // The command now ends with the one summary of what could not be imported (cli record 0040, imports): the stderr
     // snapshot of this test was edited by hand, the summary lines added at its end (not re-recorded).
     test(`"frodo config import -AD ${allSeparateCloudFullImportDirectory} --no-validate" Import everything from directory "${allSeparateCloudFullImportDirectory}"`, async () => {
-      const CMD = `frodo config import -AD ${allSeparateCloudFullImportDirectory} --no-validate`;
+      const CMD = `frodo config import -AD ${allSeparateCloudFullImportDirectory} --no-validate --no-backup`;
       const testEnv = {
         ...cloudEnv,
         env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_AD' },
@@ -160,12 +169,12 @@ describe('frodo config import', () => {
     });
 
     test(`"frodo config import --all -f ${allDirectory}/all.empty.json" Import nothing with empty JSON file`, async () => {
-      const CMD = `frodo config import --all -f ${allDirectory}/all.empty.json`;
+      const CMD = `frodo config import --all -f ${allDirectory}/all.empty.json --no-backup`;
       await testSuccess(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_all_f' } });
     });
 
     test(`"frodo config import --all-separate -D nonexistant" Import nothing with no existing directories`, async () => {
-      const CMD = `frodo config import --all-separate -D nonexistant`;
+      const CMD = `frodo config import --all-separate -D nonexistant --no-backup`;
       await testSuccess(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_all-separate_D' } });
     });
 
@@ -175,12 +184,12 @@ describe('frodo config import', () => {
   describe('IGA', () => {
     // TODO: Record tests (unable to get these passing after recording due to missing recordings, seems like polly is failing to save certain requests)
     test.skip(`"frodo config import -caf test/e2e/exports/all/all.iga.json": Should import all IGA configuration from single file, with only custom request types imported`, async () => {
-      const CMD = `frodo config import -caf test/e2e/exports/all/all.iga.json`;
+      const CMD = `frodo config import -caf test/e2e/exports/all/all.iga.json --no-backup`;
       await testSuccess(CMD, { ...igaEnv, env: { ...igaEnv.env, FRODO_TEST_NAME: '0_caf' } });
     });
     // TODO: Record tests (unable to get these passing after recording due to missing recordings, seems like polly is failing to save certain requests)
     test.skip(`"frodo config import -AD test/e2e/exports/all-separate/iga": Should import all IGA configuration from separate files`, async () => {
-      const CMD = `frodo config import -AD test/e2e/exports/all-separate/iga`;
+      const CMD = `frodo config import -AD test/e2e/exports/all-separate/iga --no-backup`;
       await testSuccess(CMD, { ...igaEnv, env: { ...igaEnv.env, FRODO_TEST_NAME: '0_AD' } });
     });
   });
@@ -235,19 +244,55 @@ describe('frodo config import', () => {
     // summary of what could not be imported (cli record 0040, imports): the stderr snapshot of this test was edited by
     // hand, the two summary lines added at its end (not re-recorded).
     test(`"frodo config import --all --static --file ${allForgeopsExport}": should import only static configurations and report that the DataStoreService needs a bindPassword.`, async () => {
-      const CMD = `frodo config import --all --static --file ${allForgeopsExport} --type forgeops`;
+      const CMD = `frodo config import --all --static --file ${allForgeopsExport} --type forgeops --no-backup`;
       await testFail(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_static_file_type' } });
     });
     test(`"frodo config import --all --dynamic --file ${allForgeopsExport}": should import only dynamic configurations.`, async () => {
-      const CMD = `frodo config import --all --dynamic --file ${allForgeopsExport} --type forgeops`;
+      const CMD = `frodo config import --all --dynamic --file ${allForgeopsExport} --type forgeops --no-backup`;
       await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_dynamic_file_type' } });
     });
     // The recording replays the DataStoreService that is refused without a bindPassword. The command now ends with the one
     // summary of what could not be imported (cli record 0040, imports): the stderr snapshot of this test was edited by
     // hand, the two summary lines added at its end (not re-recorded).
     test(`"frodo config import --all --static --dynamic --file ${allForgeopsExport}": should import both static and dynamic configurations and report that the DataStoreService needs a bindPassword.`, async () => {
-      const CMD = `frodo config import --all --static --dynamic --file ${allForgeopsExport} --type forgeops`;
+      const CMD = `frodo config import --all --static --dynamic --file ${allForgeopsExport} --type forgeops --no-backup`;
       await testFail(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_static_dynamic_file_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --dry-run --type forgeops": should identify configuration entities to delete without modifying the tenant.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --dry-run --type forgeops --no-backup`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_dry-run_type' } });
+    });
+    test(`"frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --dry-run --type forgeops": should identify configuration entities to delete from separate files without modifying the tenant.`, async () => {
+      const CMD = `frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --dry-run --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all-separate_directory_dry-run_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --compare-delete --allow-failures --type forgeops": should import configuration and delete entities not present in the local file.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --compare-delete --allow-failures --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_compare-delete_allow-failures_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --compare-delete --type forgeops": should prevent deletion when configuration import fails.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --compare-delete --type forgeops`;
+      await testFail(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_compare-delete_type' } });
+    });
+    test(`"frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --compare-delete --allow-failures --type forgeops": should import configuration from separate files and delete entities not present locally.`, async () => {
+      const CMD = `frodo config import --all-separate --directory test/e2e/exports/all-separate/forgeops --compare-delete --allow-failures --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all-separate_directory_compare-delete_allow-failures_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --compare-delete --dry-run --dynamic --type forgeops": should only identify dynamic configuration entities to delete.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --compare-delete --dry-run --dynamic --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_compare-delete_dry-run_dynamic_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --compare-delete --dry-run --static --type forgeops": should only identify static configuration entities to delete.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --compare-delete --dry-run --static --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_compare-delete_dry-run_static_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --dry-run --type forgeops": should identify no configuration entities to delete.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --dry-run --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_dry-run_no-differences_type' } });
+    });
+    test(`"frodo config import --all --file ${allForgeopsExport} --compare-delete --no-backup --allow-failures --type forgeops": should import configuration and delete entities without creating a backup.`, async () => {
+      const CMD = `frodo config import --all --file ${allForgeopsExport} --compare-delete --no-backup --allow-failures --type forgeops`;
+      await testSuccess(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_all_file_compare-delete_no-backup_allow-failures_type' } });
     });
   });
 });
