@@ -115,7 +115,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--dry-run',
-        'Display configuration that would be deleted without making any changes to the current deployment. Only applies to -a or -A.'
+        'Display configuration that would be deleted without making any changes to the current deployment. Only applies to -a or -A. Backup is not created if this flag is provided.'
       )
     )
     .addOption(
@@ -208,26 +208,6 @@ export default function setup() {
           process.exitCode = 1;
           program.help();
         }
-        // unrecognized combination of options or no options
-        else if (!(options.all || options.allSeparate || options.file)) {
-          verboseMessage(
-            'Unrecognized combination of options or no options...'
-          );
-          process.exitCode = 1;
-          program.help();
-        }
-        // Require a full configuration import for comparison
-        else if (
-          (options.compareDelete || options.dryRun || options.backupFile) &&
-          !(options.all || options.allSeparate)
-        ) {
-          printMessage(
-            '--compare-delete and --dry-run require -a or -A',
-            'error'
-          );
-          process.exitCode = 1;
-          program.help();
-        }
         // a failed login has printed its reason: that is the whole answer
         else if (!(await getTokens())) {
           process.exitCode = 1;
@@ -235,7 +215,7 @@ export default function setup() {
         // --all -a
         else if (options.all) {
           verboseMessage('Importing everything from a single file...');
-          const outcome = await await importEverythingFromFile(
+          const outcome = await importEverythingFromFile(
             options.file,
             importOptions,
             options.allowFailures,
@@ -260,7 +240,7 @@ export default function setup() {
           if (!outcome) process.exitCode = 1;
         }
         // Import entity from file
-        else {
+        else if (options.file) {
           verboseMessage('Importing config entity from file...');
           const outcome = await importEntityfromFile(
             options.file,
