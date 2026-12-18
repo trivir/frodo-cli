@@ -100,6 +100,30 @@ export default function setup() {
         'Import only dynamic configuration: everything that is not static, which is what an environment promotion does not carry (OAuth2 clients, agents, CIMD profiles, policies, SAML providers, ESVs and the like). With --static it imports both, which is also what happens without either.'
       )
     )
+    .addOption(
+      new Option(
+        '--no-backup',
+        'Do not save a backup of the current deployment configuration before importing. Only applies to -a or -A.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--compare-delete',
+        'Delete configuration from the current deployment that does not exist in the imported configuration. Only applies to -a or -A.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--dry-run',
+        'Display configuration that would be deleted without making any changes to the current deployment. Only applies to -a or -A. Backup is not created if this flag is provided.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--backup-file <file>',
+        'Specify the backup file name. Default: BACKUP.config.json.'
+      )
+    )
     .addHelpText(
       'after',
       c.positive(`How Frodo handles secrets:\n`) +
@@ -184,14 +208,6 @@ export default function setup() {
           process.exitCode = 1;
           program.help();
         }
-        // unrecognized combination of options or no options
-        else if (!(options.all || options.allSeparate || options.file)) {
-          verboseMessage(
-            'Unrecognized combination of options or no options...'
-          );
-          process.exitCode = 1;
-          program.help();
-        }
         // a failed login has printed its reason: that is the whole answer
         else if (!(await getTokens())) {
           process.exitCode = 1;
@@ -202,7 +218,11 @@ export default function setup() {
           const outcome = await importEverythingFromFile(
             options.file,
             importOptions,
-            options.allowFailures
+            options.allowFailures,
+            options.backup,
+            options.backupFile,
+            options.compareDelete,
+            options.dryRun
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -211,12 +231,16 @@ export default function setup() {
           verboseMessage('Importing everything from separate files...');
           const outcome = await importEverythingFromFiles(
             importOptions,
-            options.allowFailures
+            options.allowFailures,
+            options.backup,
+            options.backupFile,
+            options.compareDelete,
+            options.dryRun
           );
           if (!outcome) process.exitCode = 1;
         }
         // Import entity from file
-        else {
+        else if (options.file) {
           verboseMessage('Importing config entity from file...');
           const outcome = await importEntityfromFile(
             options.file,
