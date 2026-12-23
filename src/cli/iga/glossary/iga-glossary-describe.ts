@@ -3,7 +3,7 @@ import { GlossaryObjectType } from '@rockcarver/frodo-lib/types/api/cloud/iga/Ig
 import { Option } from 'commander';
 
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { describeGlossary } from '../../../ops/cloud/iga/IgaGlossaryOps';
+import { describeGlossarySchemas } from '../../../ops/cloud/iga/IgaGlossaryOps';
 import { printMessage, verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -19,26 +19,30 @@ const glossaryTypeMap: Record<string, GlossaryObjectType> = {
 };
 
 export default function setup() {
-  const program = new FrodoCommand('frodo iga glossary describe');
+  const program = new FrodoCommand(
+    'frodo iga glossary describe',
+    [],
+    deploymentTypes
+  );
 
   program
     .description('Describe glossaries.')
     .addOption(
       new Option(
         '-i, --glossary-id <glossary-id>',
-        'glossary id. If not specified, will describe first glossary in the provided export file.'
+        'glossary id. Cannot be used with -n. If -i or -n not specified, will describe first glossary in the provided export file.'
       ).conflicts(['glossaryName'])
     )
     .addOption(
       new Option(
         '-n, --glossary-name <glossary-name>',
-        'Specify a glossary name. If specified, -i cannot be used.'
+        'Specify a glossary name. Cannot be used with -i. If -i or -n not specified, will describe first glossary in the provided export file.'
       ).conflicts(['glossaryId'])
     )
     .addOption(
       new Option(
         '-f, --file <file>',
-        'Name of the glossary export file to describe. If not specified, will automatically pull the glossary export data of the provided id from the tenant.'
+        'Name of the glossary export file to describe. If not specified, will automatically pull the glossary export data of the provided id or name from the tenant.'
       )
     )
     .addOption(
@@ -47,6 +51,10 @@ export default function setup() {
         'Filter glossary schema by type: role, entitlement, application, or account'
       )
     )
+    .requireOneOf({
+      options:['glossaryId', 'glossaryName', 'file'],
+      purpose: 'which glossary',
+    })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
@@ -89,7 +97,7 @@ export default function setup() {
       verboseMessage(
         `Describing glossary ${options.glossaryName ? options.glossaryId : options.glossaryName}...`
       );
-      const outcome = await describeGlossary(
+      const outcome = await describeGlossarySchemas(
         options.glossaryId,
         options.glossaryName,
         objectType,

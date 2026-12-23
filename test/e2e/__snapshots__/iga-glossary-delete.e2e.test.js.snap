@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`frodo iga glossary delete "frodo iga glossary delete -a": Should delete all glossaries 1`] = `""`;
 

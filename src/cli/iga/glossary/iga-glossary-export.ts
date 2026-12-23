@@ -34,13 +34,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --glossary-id <glossary-id>',
-        'Specify a glossary id. If specified, -n, -a and -A cannot be used.'
+        'Specify a glossary id. Cannot be used with -n, -a or -A.'
       ).conflicts(['glossaryName', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-n, --glossary-name <glossary-name>',
-        'Specify a glossary name. If specified, -i, -a and -A cannot be used.'
+        'Specify a glossary name. Cannot be used with -i, -a or -A.'
       ).conflicts(['glossaryId', 'all', 'allSeparate'])
     )
     .addOption(
@@ -58,7 +58,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all glossaries as separate files <glossary-id>.glossary.json. Cannot be used with -i, -n, -f and -a.'
+        'Export all glossaries as separate files <glossary-id>.glossary.json. Cannot be used with -i, -n, -f or -a.'
       ).conflicts(['glossaryId', 'glossaryName', 'all', 'file'])
     )
     .addOption(
@@ -87,6 +87,11 @@ export default function setup() {
         'Filter glossary schema by type: role, entitlement, application, or account'
       )
     )
+    .requireOneOf({
+      options:['glossaryId', 'glossaryName', 'all', 'allSeparate', 'file'],
+      purpose: 'what to export',
+    })
+    .multiOp()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

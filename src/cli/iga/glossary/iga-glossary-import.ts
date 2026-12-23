@@ -35,26 +35,30 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --glossary-id <glossary-id>',
-        'glossary id. If specified, -n, -a, and -A cannot be used.'
+        'glossary id. Cannot be used with -n, -a or -A.'
       ).conflicts(['glossaryName', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-n, --glossary-name <glossary-name>',
-        'Specify a glossary name. If specified, -i, -a and -A cannot be used.'
+        'Specify a glossary name. Cannot be used with -i, -a or -A.'
       ).conflicts(['glossaryId', 'all', 'allSeparate'])
     )
-    .addOption(new Option('-f, --file <file>', 'Name of the import file.'))
+    .addOption(
+      new Option(
+        '-f, --file <file>', 'Name of the import file. Cannot be used with -A.'
+      ).conflicts(['allSeparate'])
+    )
     .addOption(
       new Option(
         '-a, --all',
-        'Import all glossaries from single file. Cannot be used with -i, -n, or -A.'
+        'Import all glossaries from single file. Cannot be used with -i, -n or -A.'
       ).conflicts(['glossaryId', 'glossaryName', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all glossaries from separate files (*.glossary.json) in the current directory. Cannot be used with -i, -n, or -a.'
+        'Import all glossaries from separate files (*.glossary.json) in the current directory. Cannot be used with -i, -n or -a.'
       ).conflicts(['glossaryId', 'glossaryName', 'all'])
     )
     .addOption(
@@ -75,6 +79,11 @@ export default function setup() {
         'Filter glossary schema by type: role, entitlement, application, or account'
       )
     )
+    .requireOneOf({
+      options:['glossaryId', 'glossaryName', 'all', 'allSeparate', 'file'],
+      purpose: 'what to import',
+    })
+    .multiOp()
     .action(
       // implement program logic inside action handler
       async (host, realm, user, password, options, command) => {
@@ -154,7 +163,8 @@ export default function setup() {
             objectType,
             {
               includeInternal: options.internal,
-            }
+            },
+            options.allowFailures
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -163,11 +173,17 @@ export default function setup() {
           verboseMessage(
             'Importing all glossaries from separate files (*.glossary.json) in current directory...'
           );
-          const outcome = await importGlossarySchemasFromFiles(objectType, {
-            includeInternal: options.internal,
-          });
+          const outcome = await importGlossarySchemasFromFiles(
+            objectType, 
+            {
+              includeInternal: options.internal,
+            },
+            options.allowFailures
+          );
           if (!outcome) process.exitCode = 1;
-        } else if (isImportFirst) {
+        } 
+        // import first workflow from file
+        else if (isImportFirst) {
           verboseMessage(
             `Importing first glossary from file "${options.file}"...`
           );

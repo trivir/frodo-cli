@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`frodo iga glossary import "frodo iga glossary import --all --file test/e2e/exports/all/allGlossaries.glossary.json": should import all glossaries from the file "test/e2e/exports/all/allGlossaries.glossary.json with type role" 1`] = `""`;
 

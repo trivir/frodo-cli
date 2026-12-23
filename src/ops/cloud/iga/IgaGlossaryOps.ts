@@ -9,7 +9,7 @@ import {
   GlossarySchemaImportOptions,
 } from '@rockcarver/frodo-lib/types/ops/cloud/iga/IgaGlossaryOps';
 import fs from 'fs';
-
+import { OperationRun } from '../../../utils/OperationRun';
 import c from '../../../utils/ColorTheme';
 import {
   createKeyValueTable,
@@ -47,7 +47,7 @@ const {
  * @param {GlossaryObjectType} objectType Filters glossary schemas by type: role, entitlement, application, or account
  * @returns {Promise<boolean>} a promise resolving to true if successful, false otherwise
  */
-export async function listGlossary(
+export async function listGlossarySchemas(
   long: boolean = false,
   objectType?: GlossaryObjectType
 ): Promise<boolean> {
@@ -94,7 +94,7 @@ export async function listGlossary(
  * @param {string} file the glossary export file
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function describeGlossary(
+export async function describeGlossarySchemas(
   glossaryId?: string,
   glossaryName?: string,
   objectType?: GlossaryObjectType,
@@ -291,11 +291,15 @@ export async function exportGlossarySchemaToFile(
 
 /**
  * Export all glossaries to file
+ * The library reports every glossary schema to the result callback of an {@link OperationRun}, so a glossary schema that
+ * cannot be exported is named in one summary and the file is still written with the others (record 0040).
+ * A failure to read the glossary schemas fails the command whatever `--allow-failures` says.
  * @param {string} file file name
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} keepModifiedProperties true to keep modified properties, otherwise delete them. Default: false
  * @param {glossaryExportOptions} options export internal schemas
  * @param {GlossaryObjectType} objectType Filters glossary schemas by type: role, entitlement, application, or account
+ * @param {boolean} allowFailures true to report glossary schemas that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportGlossarySchemasToFile(
@@ -305,10 +309,12 @@ export async function exportGlossarySchemasToFile(
   options: GlossarySchemaExportOptions = {
     includeInternal: false,
   },
-  objectType: GlossaryObjectType
+  objectType: GlossaryObjectType,
+  allowFailures: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'glossary', allowFailures });
   try {
-    const exportData = await exportGlossarySchemas(options, objectType);
+    const exportData = await exportGlossarySchemas(options, objectType, run.resultCallback());
     if (!file) {
       file = getTypedFilename(`allGlossaries`, 'glossary');
     }
@@ -319,19 +325,25 @@ export async function exportGlossarySchemasToFile(
       false,
       keepModifiedProperties
     );
-    return true;
+    return run.finish();
   } catch (error) {
     printError(error, `Error exporting glossaries to file`);
+    if (run.hasFailures) run.finish();
   }
   return false;
 }
 
 /**
  * Export all glossaries to separate files
+ * The library reports every glossary schema to the result callback, and every glossary schema is saved 
+ * as its own operation: a glossary schema that cannot be exported or saved is printed and counted,
+ * the others are still saved, and one summary names the ones that failed (record 0040).
+ * A failure to read the glossary schemas fails the command whatever `--allow-failures` says.
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} keepModifiedProperties true to keep modified properties, otherwise delete them. Default: false
  * @param {GlossarySchemaExportOptions} options export options
  * @param {GlossaryObjectType} objectType Filters glossary schemas by type: role, entitlement, application, or account
+ * @param {boolean} allowFailures true to report glossary schemas that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportGlossarySchemasToFiles(
@@ -340,8 +352,11 @@ export async function exportGlossarySchemasToFiles(
   options: GlossarySchemaExportOptions = {
     includeInternal: false,
   },
-  objectType: GlossaryObjectType
+  objectType: GlossaryObjectType,
+  allowFailures: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'glossary', allowFailures });
+  const report = run.resultCallback();
   try {
     const exportData = await exportGlossarySchemas(options, objectType);
     for (const [glossaryName, GlossaryObjectType] of Object.entries(
@@ -359,6 +374,7 @@ export async function exportGlossarySchemasToFiles(
     return true;
   } catch (error) {
     printError(error, `Error exporting glossaries to files`);
+    if (run.hasFailures) run.finish();
   }
   return false;
 }
@@ -429,6 +445,7 @@ export async function importGlossarySchemaFromFile(
  * @param {String} file file name
  * @param {GlossaryObjectType} objectType Filters glossary schemas by type: role, entitlement, application, or account
  * @param {glossaryImportOptions} options import options
+ * @param {boolean} allowFailures true to report glossary schemas that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function importGlossarySchemasFromFile(
@@ -436,8 +453,10 @@ export async function importGlossarySchemasFromFile(
   objectType: GlossaryObjectType,
   options: GlossarySchemaImportOptions = {
     includeInternal: false,
-  }
+  },
+  allowFailures: boolean = false,
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'glossary', allowFailures });
   let indicatorId: string;
   try {
     indicatorId = createProgressIndicator(
@@ -477,14 +496,17 @@ export async function importGlossarySchemasFromFile(
  * Import all glossaries from separate files
  * @param {GlossaryObjectType} objectType Filters glossary schemas by type: role, entitlement, application, or account
  * @param {glossaryImportOptions} options import options
+ * @param {boolean} allowFailures true to report glossary schemas that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function importGlossarySchemasFromFiles(
   objectType: GlossaryObjectType,
   options: GlossarySchemaImportOptions = {
     includeInternal: false,
-  }
+  },
+  allowFailures: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'glossary', allowFailures });
   let indicatorId: string;
   const errors: Error[] = [];
   try {
@@ -624,11 +646,14 @@ export async function deleteGlossarySchema(
 /**
  * Delete glossaries.
  * @param {GlossaryObjectType} objectType Filters glossary schemas by type: role, entitlement, application, or account
+ * @param {boolean} allowFailures true to report glossary schemas that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteGlossarySchemas(
-  objectType?: GlossaryObjectType
+  objectType?: GlossaryObjectType,
+  allowFailures: boolean = false
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'glossary', allowFailures });
   const spinnerId = createProgressIndicator(
     'indeterminate',
     undefined,

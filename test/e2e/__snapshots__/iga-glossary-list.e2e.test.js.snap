@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`frodo iga glossary list "frodo iga glossary list --long -t account": should list the ids, names, objectTypes, etc. of the glossaries whose objectType matches accounts. 1`] = `
 "ID                                  │Name               │Display Name         │Object Type            │Type   │Internal

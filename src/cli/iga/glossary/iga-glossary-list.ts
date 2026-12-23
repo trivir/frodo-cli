@@ -3,7 +3,7 @@ import { GlossaryObjectType } from '@rockcarver/frodo-lib/types/api/cloud/iga/Ig
 import { Option } from 'commander';
 
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { listGlossary } from '../../../ops/cloud/iga/IgaGlossaryOps';
+import { listGlossarySchemas } from '../../../ops/cloud/iga/IgaGlossaryOps';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -72,7 +72,7 @@ export default function setup() {
           program.help();
         }
         verboseMessage(`Listing Glossaries ...`);
-        const outcome = await listGlossary(options.long, objectType);
+        const outcome = await listGlossarySchemas(options.long, objectType);
         if (!outcome) process.exit(1);
       }
       // end command logic inside action handler

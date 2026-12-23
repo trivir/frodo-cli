@@ -9,6 +9,7 @@ import {
 } from '../../../ops/cloud/iga/IgaGlossaryOps';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
+import { checkBulkDelete, confirmBulkDelete } from '../../../utils/BulkDeleteGuard';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -22,26 +23,30 @@ const glossaryTypeMap: Record<string, GlossaryObjectType> = {
 };
 
 export default function setup() {
-  const program = new FrodoCommand('frodo iga glossary delete');
+  const program = new FrodoCommand(
+    'frodo iga glossary delete',
+    [],
+    deploymentTypes
+  );
 
   program
     .description('Delete glossaries.')
     .addOption(
       new Option(
         '-i, --glossary-id <glossary-id>',
-        'glossary id. If specified, -n and -a cannot be used. '
+        'Specify a glossary id. Cannot be used with -n or -a.'
       ).conflicts(['glossaryName', 'all'])
     )
     .addOption(
       new Option(
         '-n, --glossary-name <glossary-name>',
-        'Specify a glossary name. If specified, -i cannot be used.'
+        'Specify a glossary name. Cannot be used with -i or -a.'
       ).conflicts(['glossaryId'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all glossaries. Cannot be used with -a and -i.'
+        'Delete all glossaries. Cannot be used with -n or -i.'
       ).conflicts(['glossaryName', 'glossaryId'])
     )
     .addOption(
@@ -50,6 +55,17 @@ export default function setup() {
         'Filter glossary schema by type: role, entitlement, application, or account'
       )
     )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before deleting all glossaries. Required with -a when there is no terminal.'
+      )
+    )
+    .requireOneOf({
+      options: ['glossaryId', 'glossaryName', 'all'],
+      purpose: 'which glossary',
+    })
+    .multiOp()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {
@@ -61,6 +77,20 @@ export default function setup() {
           options,
           command
         );
+        // a run that nobody can be asked about is refused before the login
+        // (cli record 0037)
+        if (
+          options.all &&
+          !checkBulkDelete({
+            what: 'all glossaries',
+            yes: options.yes,
+            dryRunAvailable: false,
+          })
+        ) {
+          process.exitCode = 1;
+          return;
+        }
+
         if (!options.glossaryId && !options.glossaryName && !options.all) {
           printMessage(
             'Unrecognized combination of options or no options...',
@@ -104,8 +134,18 @@ export default function setup() {
         }
         // --all -a
         else if (options.all) {
+          if (
+            !(await confirmBulkDelete({
+              what: 'all glossaries',
+              yes: options.yes,
+              dryRunAvailable: false,
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
+          }
           verboseMessage('Deleting all glossaries...');
-          const outcome = await deleteGlossarySchemas(objectType);
+          const outcome = await deleteGlossarySchemas(objectType, options.allowFailures);
           if (!outcome) process.exitCode = 1;
         }
       }
